@@ -1,0 +1,31 @@
+scenario_id: fire_himoto_pingjiang_20261207_v1
+selected_buildings: outputs/fire_decay_pingjiang_frame_20261206_v1/selected-buildings.parquet
+obstruction_buildings: data/suzhou_old_city/repaired/buildings.parquet
+display_frame: outputs/fire_decay_pingjiang_frame_20261206_v1/geometry-verification.json
+water: data/suzhou_old_city/georeferenced/reference_osm_water.parquet
+
+# Journal hypothetical district: Fig. 6, Table 1, Table 3.
+story_height_m: 3.0
+opening_width_fraction: 0.75
+opening_bottom_m: 0.9
+opening_top_m: 2.1
+radiant_fraction: 0.30
+fuel_heat_of_combustion_kj_kg: 17000.0
+firebrand_density_times_width_kg_m2: 1.0
+wind_speeds_m_s: [2.5, 5.0, 10.0]
+
+# Conditional inputs for one controlled snapshot. No surveyed windows, wind, or
+# fire temperatures are implied. From south to north, in the source metric CRS.
+source_target_id: T147
+source_room_floor_area_m2: 64.0
+hot_gas_temperature_k: 800.0
+ambient_temperature_k: 293.15
+gas_heat_capacity_kj_kg_k: 1.0
+opening_discharge_coefficient: 0.7
+instantaneous_pyrolysis_kg_s: 0.05
+gasified_fuel_mass_fraction: 0.02
+effective_receiver_emissivity: 1.0
+wind_to_xy: [0.0, 1.0]
+minimum_plume_xi_m: 3.0
+view_factor_gauss_order: 4
+firebrand_gauss_order: 10

@@ -1,0 +1,27 @@
+scenario_id: fire_travel_pingjiang_frame_20261207_v1
+source_fire_scenario_id: fire_decay_pingjiang_frame_20261206_v1
+network_buffer_m: 1400
+inner_buffer_m: 800
+road_piece_max_m: 12
+facility_max_gap_m: 45
+building_max_gap_m: 35
+# Total centered clearance hypotheses, including maneuvering margins.
+modes:
+  car:
+    label: 消防车辆
+    width_m: 4.0
+    sensitivity_width_m: [3.5, 4.5]
+    speed_by_width_kmh: [[4.0, 10], [5.0, 20], [7.0, 30]]
+    minor_road_speed_cap_kmh: 20
+  motorcycle:
+    label: 摩托车
+    width_m: 1.5
+    sensitivity_width_m: [1.2, 1.8]
+    speed_by_width_kmh: [[1.5, 8], [2.5, 15], [4.0, 25]]
+    minor_road_speed_cap_kmh: 15
+  foot:
+    label: 步行
+    width_m: 0.9
+    sensitivity_width_m: [0.75, 1.2]
+    speed_by_width_kmh: [[0.9, 3.6]]
+    steps_speed_kmh: 2.4

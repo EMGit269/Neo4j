@@ -1,0 +1,21 @@
+scenario_id: pingjiang_demo_20261126
+study_area_id: suzhou_old_city
+# Trial window inferred from the screenshot and named lanes; not a legal conservation boundary.
+bbox_wsen: [120.6244, 31.3107, 120.6340, 31.3184]
+context_buffer_m: 600
+seed: 20261126
+profiles:
+  sample_distance_m: 10
+  half_transect_m: 30
+centrality:
+  betweenness_samples: 128
+  local_radius_m: 400
+simulation:
+  resident_building_fraction: 0.35
+  protected_building_fraction: 0.08
+  school_no_intervention_buffer_m: 40
+  candidate_area_min_m2: 60
+  candidate_area_max_m2: 650
+  max_building_to_street_m: 25
+  min_target_separation_m: 60
+  target_total_building_footprint_m2: 1400

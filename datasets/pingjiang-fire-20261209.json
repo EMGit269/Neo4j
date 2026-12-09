@@ -1,0 +1,38 @@
+{
+  "release": "pingjiang-fire-20261209",
+  "study_area": "suzhou_old_city",
+  "assets": [
+    {
+      "part": "results",
+      "name": "pingjiang-fire-results-20261209.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261209/pingjiang-fire-results-20261209.zip",
+      "sha256": "6a8521accd7cef3bd1f2e6ead9a95859a9075963913e1db060a680027f53b7df",
+      "bytes": 34151972,
+      "file_count": 59
+    },
+    {
+      "part": "history",
+      "name": "pingjiang-fire-history-20261209.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261209/pingjiang-fire-history-20261209.zip",
+      "sha256": "6a2bd35963400dde793af080e72ef8a04f8d065bd09d57e14340d18c532bced5",
+      "bytes": 69879476,
+      "file_count": 297
+    },
+    {
+      "part": "inputs",
+      "name": "pingjiang-fire-inputs-20261209.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261209/pingjiang-fire-inputs-20261209.zip",
+      "sha256": "c2afe5d580c72fb5bab8a9b84cc734b74f6d8283015b9ed3947059e5b344effb",
+      "bytes": 12517506,
+      "file_count": 21
+    },
+    {
+      "part": "codex-context",
+      "name": "pingjiang-fire-codex-context-20261209.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261209/pingjiang-fire-codex-context-20261209.zip",
+      "sha256": "55ac92ac12548dfd89c6eebf8a97d47a8b0646f4fa1dfa297f227dbbfc65be69",
+      "bytes": 61231,
+      "file_count": 16
+    }
+  ]
+}

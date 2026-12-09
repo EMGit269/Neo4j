@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平江 · 建筑传播图谱</title>
+<style>
+:root{color-scheme:dark;--bg:#0c161b;--panel:#132127;--board:#101b21;--line:#33464e;--muted:#a4b5bc;--text:#eef4f3;--teal:#83ded0;--orange:#ffc083;--blue:#91caff;--inactive:#6e8692;--edge:#71aaa6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1580px;margin:auto;padding:23px 28px}
+header,.toolbar,.timeline,.board-bar,.legend,.details-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+header{justify-content:space-between;align-items:end;margin-bottom:15px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(24px,3.5vw,32px);font-weight:650;letter-spacing:-.025em;line-height:1.25}
+h2{font-size:18px}h3{font-size:14px;font-weight:600}p{margin-top:5px}
+a{color:var(--teal);text-underline-offset:3px}
+.hint,#source-state{color:var(--muted);font-size:12px}
+.toolbar,.timeline{margin-bottom:9px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+label{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+select,button,input{font:inherit}select,button{background:#1c2c33;color:var(--text);border:1px solid #445a62;border-radius:4px;padding:4px 8px}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--teal)}button[aria-pressed=true]{background:#254740;color:#e6fff9;border-color:#537e76}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+#source-state{margin-left:auto}
+.timeline input{min-width:90px;flex:1;accent-color:var(--teal)}
+#time-note{margin:0 0 9px}
+output,.number,.count{font-variant-numeric:tabular-nums}
+output{min-width:8em}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,345px);gap:12px;align-items:start}
+.board,.inspector{border:1px solid var(--line);border-radius:7px;min-width:0;overflow:hidden;background:var(--panel)}
+.board-bar{justify-content:space-between;padding:9px 10px}
+.view-tools{display:flex;gap:5px;align-items:center}
+.view-tools button{min-width:32px}
+.facilities{border-top:1px solid var(--line);padding:8px 10px 10px}
+.facility-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.facility-list button{display:inline-flex;align-items:center;gap:6px;text-align:left;font-size:12px}
+.facility-mark{width:8px;height:8px;flex-shrink:0;border-radius:50%;background:#79baeb}
+.facility-mark.station{border-radius:1px;background:#eda28e}
+#facility-links{display:flex;gap:7px 14px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+#frame{height:clamp(400px,65vh,750px);position:relative;overflow:hidden;background:var(--board);background-image:radial-gradient(#68889145 1px,transparent 1px);background-size:18px 18px}
+#frame.pair-view{height:clamp(230px,32vh,320px)}
+#network{--graph-pixel:1px;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#network.panning{cursor:grabbing}
+.signal,.edge-hit,#overview-edges{vector-effect:non-scaling-stroke;fill:none}
+#overview-edges{stroke:var(--edge);stroke-width:.6;pointer-events:none}
+.signal{pointer-events:none}
+.edge-hit{stroke:transparent;stroke-width:8;cursor:pointer}
+.edge-hit:hover + .signal{opacity:1;stroke-width:2;marker-mid:url(#arrow)}
+.vertex{cursor:pointer}
+.vertex .node-dot{r:min(var(--node-radius),calc(1.15 * var(--graph-pixel)));vector-effect:non-scaling-stroke;stroke-width:.7;stroke:#0c161b}
+.vertex.emphasized .node-dot{r:min(var(--node-radius),calc(2.5 * var(--graph-pixel)))}
+.vertex:hover .node-dot,.vertex:focus-visible .node-dot{stroke:var(--orange);stroke-width:1.75}
+.vertex .node-hit{r:min(var(--hit-radius),calc(5 * var(--graph-pixel)));fill:transparent}
+.vertex .node-ring{r:min(var(--ring-radius),calc(4 * var(--graph-pixel)));fill:none;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.vertex:focus-visible{outline:none}
+.vertex text{font-size:min(11px,calc(16 * var(--graph-pixel)));fill:#e0efee;paint-order:stroke;stroke:var(--board);stroke-width:min(3px,calc(3 * var(--graph-pixel)));transform:translate(min(8px,calc(8 * var(--graph-pixel))),max(-6px,calc(-6 * var(--graph-pixel))));pointer-events:none}
+.vertex:hover text,.vertex:focus-visible text{visibility:visible}
+.pair-view .vertex text,.edge-weight{font-size:min(16px,calc(16 * var(--graph-pixel)));font-weight:650;text-anchor:middle}
+.pair-view .vertex text{transform:translateY(max(-16px,calc(-10 * var(--graph-pixel))))}
+.edge-weight{pointer-events:none;font-variant-numeric:tabular-nums}
+.legend{padding:8px 11px;gap:6px 15px;color:var(--muted);font-size:12px}
+.symbol{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--color);margin-right:5px}
+.line-symbol{display:inline-block;width:15px;height:2px;background:var(--color);margin-right:5px;vertical-align:middle}
+#node-directions{display:inline-flex;gap:12px;flex-wrap:wrap;color:var(--text)}
+.inspector{padding:12px 13px}
+.details-title{justify-content:space-between}
+.details-title button{font-size:12px}
+#property-list{margin-top:6px}
+#property-list div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #293c44;padding:5px 0;font-size:13px}
+dt{color:var(--muted);flex-shrink:0}
+dd{text-align:right;overflow-wrap:anywhere;min-width:0}
+#property-list .wide{display:block}
+#property-list .wide dd{text-align:left;font-size:11px}
+#relation-section{margin-top:12px}
+.table-scroll{max-height:245px;overflow:auto;margin-top:5px}
+.pair{display:grid;gap:5px;margin:7px 0 12px}
+.pair button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+.pair button small{color:var(--muted)}
+.pair button[aria-pressed=true]{border-color:var(--orange)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid #293c44;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+td button{border:0;background:none;color:var(--teal);padding:1px 0;text-decoration:underline}
+td[colspan]{color:var(--muted);white-space:normal}
+@media(max-width:940px){main{padding:14px}.workspace{grid-template-columns:minmax(0,1fr) minmax(245px,290px)}}
+@media(max-width:720px){main{padding:10px}.workspace{grid-template-columns:1fr}#frame{height:clamp(320px,54vh,480px)}#source-state{margin-left:0}.toolbar,.timeline{gap:6px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1 id="page-title">平江建筑传播图谱</h1><p class="hint">箭头从发射建筑指向受热建筑。点击节点或连线查看属性。</p></div>
+  <a href="index.html">返回建筑地图</a>
+</header>
+<div class="toolbar">
+  <label>关系 <select id="mode"><option value="potential">潜在辐射</option><option value="propagation">情景传播</option></select></label>
+  <label>布局 <select id="layout"><option value="baseline">来源几何</option><option value="setback">既有三栋退让假设</option></select></label>
+  <label data-scenario>起火建筑 <select id="seed"></select></label>
+  <label data-scenario>材料假设 <select id="material"><option value="timber">全部木结构</option><option value="masonry">全部砖混</option></select></label>
+  <label data-scenario>衰减时间常数 <select id="profile"><option value="decay">默认</option><option value="decay-fast">快衰减</option><option value="decay-slow">慢衰减</option></select></label>
+  <span id="source-state" role="status"></span>
+</div>
+<div class="timeline" id="timeline">
+  <button id="play" type="button">播放</button>
+  <input id="time" type="range" min="0" aria-label="距指定火源峰值（分钟）">
+  <output id="time-label" for="time"></output>
+  <button id="end" type="button">看终点</button>
+</div>
+<p id="time-note" class="hint" data-scenario>从指定火源达到峰值起计时。<span id="time-scale"></span>砖混情景沿用这一参考尺度。 <a href="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=935126#page=186">NIST 木棚试验图 135(a)</a></p>
+<div class="workspace">
+  <section class="board" aria-label="节点与关系">
+    <div class="board-bar">
+      <div class="view-tools">
+        <label>查找节点 <select id="node-select"></select></label>
+        <button id="neighbors" type="button" aria-pressed="false">只看邻接</button>
+        <button id="focus-pair" type="button" aria-pressed="false" hidden>只看这两栋</button>
+      </div>
+      <div class="view-tools">
+        <button id="zoom-out" type="button" aria-label="缩小">−</button>
+        <button id="zoom-in" type="button" aria-label="放大">＋</button>
+        <button id="fit" type="button">适应画布</button>
+      </div>
+    </div>
+    <section class="facilities" id="facilities" aria-labelledby="facility-heading" hidden>
+      <div class="details-title"><h3 id="facility-heading">消防设施节点</h3><span class="hint" id="facility-status" role="status"></span></div>
+      <div class="facility-list" id="facility-list"></div>
+    </section>
+    <div id="frame">
+      <svg id="network" aria-label="建筑节点和有方向的关系连线" role="group" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="2.5" refY="2.5" orient="auto" viewBox="0 0 5 5"><path d="M0 0L5 2.5L0 5Z" fill="context-stroke"/></marker>
+        </defs>
+        <path id="overview-edges" aria-hidden="true" hidden></path>
+        <g id="edges"></g><g id="nodes"></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <span id="graph-count" class="count"></span>
+      <span id="node-directions">
+        <span><i class="line-symbol" style="--color:var(--blue)" aria-hidden="true"></i>指向选中建筑</span>
+        <span><i class="line-symbol" style="--color:var(--orange)" aria-hidden="true"></i>从选中建筑发出</span>
+      </span>
+      <span id="scenario-key"><i class="symbol" style="--color:var(--orange)"></i>指定起火点　<i class="symbol" style="--color:var(--teal)"></i>已激活　<i class="symbol" style="--color:var(--inactive)"></i>未激活</span>
+      <span id="direction-key"></span>
+    </div>
+  </section>
+  <aside class="inspector" aria-label="节点和关系属性">
+    <div class="details-title"><h2 id="detail-title"></h2><button id="use-seed" type="button">设为起火点</button><button id="return-to-building" type="button" hidden>返回建筑详情</button></div>
+    <p id="detail-subtitle" class="hint"></p>
+    <dl id="property-list"></dl>
+    <div id="facility-links" hidden><a id="facility-osm">查看 OSM 原记录</a><a id="facility-building" href="#detail-title">查看建筑节点</a><a id="facility-map">查看地理位置</a></div>
+    <section id="relation-section">
+      <div class="details-title"><h3 id="relations-title">关联的有向边</h3>
+      <label id="direction-label">方向 <select id="direction"><option value="both">全部</option><option value="in">入边</option><option value="out">出边</option></select></label></div>
+      <div id="relation-table" class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">起点 → 终点</th><th scope="col">辐射系数</th><th scope="col" id="dose-header">贡献占比</th></tr></thead>
+          <tbody id="relation-rows"></tbody>
+        </table>
+      </div>
+      <div id="edge-endpoints" class="view-tools" hidden>
+        <button id="inspect-from" type="button"></button><button id="inspect-to" type="button"></button>
+      </div>
+      <div id="pair-directions" class="pair" hidden></div>
+    </section>
+  </aside>
+</div>
+<p class="hint">节点位置由图连接排布。辐射系数为模型几何量，建筑达到受热阈值的时刻仍待平江实测验证。</p>
+</main>
+<script type="application/json" id="dataset">__DECAY_TOPOLOGY_DATA__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('dataset').textContent);
+const get = id => document.getElementById(id);
+const rescueSummaries = JSON.parse(get('fastest-rescue')?.textContent ?? '{}');
+const minutesPerModelUnit = data.minutes_per_model_unit;
+const formatMinutes = value => (value * minutesPerModelUnit).toFixed(1);
+const scene = data.scene;
+const index = new Map(scene.buildings.map((node, i) => [node.target_id, i]));
+const positions = new Map(Object.entries(scene.positions).map(([id,[x,y]]) => [id,[480+x*420,330+y*285]]));
+const facilities = new Map((data.fire_facilities ?? []).map(row => [row.facility_id || row.osm_uid, row]));
+const facilityButtons = new Map();
+const graph = get('network');
+const startOptions = new URLSearchParams(location.search);
+let selectedFacilityId = startOptions.get('facility');
+const colors = {
+    seed:'var(--graph-seed, #ffc083)', active:'var(--graph-active, #83ded0)',
+    inactive:'var(--graph-inactive, #6e8692)', potential:'var(--graph-potential, #a0d7d5)',
+};
+let selectedId = index.has(startOptions.get('target')) ? startOptions.get('target') : scene.default_seed;
+const startSource = startOptions.get('from');
+const startTarget = startOptions.get('to');
+let edgeKey = index.has(startSource) && index.has(startTarget) ? edgeId(startSource,startTarget) : null;
+let pairOnly = Boolean(edgeKey);
+let now = data.horizon;
+let timer = null;
+let revision = 0;
+let pending;
+let activations;
+let geometry;
+let adjacent = new Map();
+let sceneEdges = new Map();
+let modeEdges = [];
+let modeEdgeIndex = new Map();
+let overviewSource;
+let overviewSegments = [];
+let graphStatus = {geometry:'snapshot', run:'snapshot'};
+const maxZoom = 16;
+let camera;
+let fittedWidth;
+let followFit = true;
+let visibleBounds;
+
+function svg(parent, tag, attrs={}) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    parent.append(node);
+    return node;
+}
+
+function filterState() {
+    return Object.fromEntries(['mode','layout','seed','material','profile'].map(key => [key,get(key).value]));
+}
+
+function number(value, places=4) {
+    return value == null ? '未知' : Number(value).toFixed(places);
+}
+
+function coefficient(value) {
+    return value == null ? '—' : value.toPrecision(5);
+}
+
+function formatTime(value) {
+    return value >= 0 ? formatMinutes(value)+' 分钟' : '观察期内未激活';
+}
+
+function edgeId(source, target) {
+    return source+'→'+target;
+}
+
+function setGeometry(rows) {
+    geometry = rows.map(([source,target,coupling]) => ({source,target,coupling,key:edgeId(source,target)}));
+    sceneEdges = new Map(geometry.map(edge => [edge.key,edge]));
+    adjacent = new Map([...index.keys()].map(id => [id,[]]));
+    for (const edge of geometry) {
+        adjacent.get(edge.source).push(edge);
+        adjacent.get(edge.target).push(edge);
+    }
+}
+
+function updateSourceStatus() {
+    const showScenario = get('mode').value === 'propagation';
+    const usingGraph = graphStatus.geometry === 'neo4j' && (!showScenario || graphStatus.run === 'neo4j');
+    get('source-state').textContent = usingGraph ? 'Neo4j 实时读取' : '使用已核验的本地快照';
+}
+
+function stopPlayback() {
+    clearInterval(timer);
+    timer = null;
+    get('play').textContent = '播放';
+}
+
+async function query(route, values, signal) {
+    if (!['http:','https:'].includes(location.protocol)) return null;
+    try {
+        const response = await fetch('api/'+route+'?'+new URLSearchParams(values), {signal});
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+async function changeCase(resetTime=false) {
+    stopPlayback();
+    if (resetTime) now = data.horizon;
+    const current = ++revision;
+    pending?.abort();
+    pending = new AbortController();
+    const state = filterState();
+    const {layout,material,seed,profile} = state;
+    setGeometry(scene.potential[layout]);
+    activations = data.runs[layout][material][seed][profile];
+    graphStatus = {geometry:'snapshot', run:'snapshot'};
+    render();
+    const signal = pending.signal;
+    const [topology, run] = await Promise.all([
+        query('topology',{layout},signal),
+        query('run',{layout,material,seed,profile},signal),
+    ]);
+    if (current !== revision) return;
+    if (topology?.source === 'neo4j' && topology.edges.length === geometry.length
+        && topology.edges.every(([source,target]) => sceneEdges.has(edgeId(source,target)))) {
+        setGeometry(topology.edges);
+        graphStatus.geometry = 'neo4j';
+    }
+    if (run?.source === 'neo4j' && run.events.some(row => row.target === seed && row.time === 0)
+        && run.events.every(row => index.has(row.target) && Number.isFinite(row.time))) {
+        const times = scene.buildings.map(() => -1);
+        for (const event of run.events) times[index.get(event.target)] = event.time;
+        activations = times;
+        graphStatus.run = 'neo4j';
+    }
+    render();
+}
+
+function scenarioEdges(state) {
+    const tau = data.profiles[state.profile].scale;
+    const totals = new Map();
+    const result = [];
+    for (const edge of geometry) {
+        const from = activations[index.get(edge.source)];
+        const until = activations[index.get(edge.target)];
+        if (from < 0 || until < 0 || from >= until || until > now) continue;
+        const strength = edge.source === state.seed ? data.initial_strength : data.fractions[state.material];
+        const dose = -edge.coupling * strength * tau * Math.expm1(-(until-from)/tau);
+        totals.set(edge.target, (totals.get(edge.target) ?? 0)+dose);
+        result.push({...edge, dose, until});
+    }
+    for (const edge of result) edge.share = edge.dose/totals.get(edge.target);
+    return result;
+}
+
+function route(source, target, paired) {
+    const [sx,sy] = source, [tx,ty] = target;
+    const dx = tx-sx, dy = ty-sy, length = Math.hypot(dx,dy);
+    const mx = (sx+tx)/2, my = (sy+ty)/2;
+    if (!paired || !length) return `M${source}L${mx},${my}L${target}`;
+    const bend = Math.min(pairOnly ? 36 : 3, length*.18);
+    const cx = mx - dy/length*bend, cy = my + dx/length*bend;
+    // Split the curve at its midpoint so marker-mid follows the line's tangent.
+    return `M${source}Q${(sx+cx)/2},${(sy+cy)/2} ${(mx+cx)/2},${(my+cy)/2}Q${(tx+cx)/2},${(ty+cy)/2} ${target}`;
+}
+
+function drawOverview(overview, propagation) {
+    const path = get('overview-edges');
+    path.toggleAttribute('hidden',!overview);
+    if (!overview || overviewSource === modeEdges) return;
+    overviewSource = modeEdges;
+    overviewSegments = [];
+    const lines = [];
+    for (const edge of modeEdges) {
+        // Reciprocal edges share their overview line. The inspector lists both directions.
+        if (edge.source > edge.target && modeEdgeIndex.has(edgeId(edge.target,edge.source))) continue;
+        const from = positions.get(edge.source), to = positions.get(edge.target);
+        const dx = to[0]-from[0], dy = to[1]-from[1];
+        lines.push(`M${from}L${to}`);
+        overviewSegments.push({edge,from,to,dx,dy,lengthSquared:dx*dx+dy*dy});
+    }
+    path.setAttribute('d',lines.join(''));
+    path.setAttribute('opacity',propagation ? .28 : .20);
+}
+
+function overviewEdgeAt(event) {
+    if (get('overview-edges').hasAttribute('hidden') || !camera || !graph.clientWidth) return null;
+    const {x,y} = pointerCoordinate(event);
+    const radius = 4 * camera[2]/graph.clientWidth;
+    let closest = null;
+    let best = radius*radius;
+    for (const {edge,from,to,dx,dy,lengthSquared} of overviewSegments) {
+        if (!lengthSquared || x < Math.min(from[0],to[0])-radius || x > Math.max(from[0],to[0])+radius
+            || y < Math.min(from[1],to[1])-radius || y > Math.max(from[1],to[1])+radius) continue;
+        const offsetX = x-from[0], offsetY = y-from[1];
+        const fraction = Math.max(0,Math.min(1,(offsetX*dx+offsetY*dy)/lengthSquared));
+        const distance = (offsetX-fraction*dx)**2+(offsetY-fraction*dy)**2;
+        if (distance < best) {
+            closest = edge;
+            best = distance;
+        }
+    }
+    return closest;
+}
+
+function selectNode(id) {
+    selectedId = id;
+    edgeKey = null;
+    selectedFacilityId = null;
+    get('node-select').value = id;
+    render(get('neighbors').getAttribute('aria-pressed') === 'true');
+}
+
+function selectEdge(edge) {
+    edgeKey = edge.key;
+    selectedFacilityId = null;
+    render(!pairOnly && get('neighbors').getAttribute('aria-pressed') === 'true');
+}
+
+function graphView(state, selectedEdge) {
+    const active = new Set();
+    if (state.mode === 'propagation') {
+        activations.forEach((time,i) => {
+            if (time >= 0 && time <= now) active.add(scene.buildings[i].target_id);
+        });
+    }
+    const neighborhood = new Set([selectedId]);
+    const focusId = selectedEdge?.target ?? selectedId;
+    const isIncident = edge => edge.source === focusId || edge.target === focusId;
+    neighborhood.add(focusId);
+    for (const edge of modeEdges) {
+        if (isIncident(edge)) {
+            neighborhood.add(edge.source);
+            neighborhood.add(edge.target);
+        }
+    }
+    if (selectedEdge) neighborhood.add(selectedEdge.source);
+    const local = get('neighbors').getAttribute('aria-pressed') === 'true';
+    const overview = !pairOnly && !local;
+    drawOverview(overview,state.mode === 'propagation');
+    const nodeSize = pairOnly ? {normal:2.5, focused:3.4, ring:4.8}
+        : local ? {normal:1.55, focused:3.0, ring:4.4} : {normal:1.1, focused:2.7, ring:4};
+    const reciprocalKey = selectedEdge && edgeId(selectedEdge.target, selectedEdge.source);
+    let visibleEdges = modeEdges;
+    let visibleNodes = [...index.keys()];
+    let nodePosition = id => positions.get(id);
+    if (pairOnly) {
+        visibleNodes = [selectedEdge.source, selectedEdge.target].sort();
+        visibleEdges = modeEdges.filter(edge => edge.key === edgeKey || edge.key === reciprocalKey);
+        nodePosition = id => [id === visibleNodes[0] ? 300 : 660, 330];
+    } else if (local) {
+        visibleNodes = [...neighborhood];
+        visibleEdges = modeEdges.filter(isIncident);
+    }
+    const edgeLayer = get('edges'), nodeLayer = get('nodes');
+    const edgeElements = document.createDocumentFragment();
+    const nodeElements = document.createDocumentFragment();
+
+    const drawnEdges = overview ? visibleEdges.filter(edge => selectedEdge
+        ? edge.key === edgeKey || edge.key === reciprocalKey : isIncident(edge)) : visibleEdges;
+    const priority = edge => {
+        if (edge.key === edgeKey) return 3;
+        if (edge.key === reciprocalKey) return 2;
+        return isIncident(edge) ? 1 : 0;
+    };
+    const ordered = drawnEdges.slice().sort((a,b) => priority(a)-priority(b));
+    for (const edge of ordered) {
+        const chosen = edge.key === edgeKey;
+        const otherDirection = edge.key === reciprocalKey;
+        const incident = isIncident(edge);
+        const nodeDirection = !selectedEdge && incident;
+        let color = 'var(--edge)';
+        if (chosen || (nodeDirection && edge.source === selectedId)) color = 'var(--orange)';
+        if (otherDirection || (nodeDirection && edge.target === selectedId)) color = 'var(--blue)';
+        const highlighted = chosen || otherDirection || nodeDirection;
+        const paired = modeEdgeIndex.has(edgeId(edge.target,edge.source));
+        const path = route(nodePosition(edge.source), nodePosition(edge.target), paired);
+        const group = svg(edgeElements,'g',{'data-edge':edge.key});
+        const click = svg(group,'path',{d:path,class:'edge-hit','aria-label':edge.key,role:'button'});
+        svg(click,'title').textContent = edge.source+' → '+edge.target+'  '+coefficient(edge.coupling);
+        svg(group,'path',{d:path,class:'signal',stroke:color,opacity:highlighted ? .9 : .42,
+            'stroke-width':highlighted ? 1.35 : .8,
+            'marker-mid':highlighted ? 'url(#arrow)' : 'none'});
+        if (pairOnly) {
+            const labelY = edge.source === visibleNodes[0] ? 365 : 305;
+            svg(group,'text',{class:'edge-weight',x:480,y:labelY,fill:color,'aria-hidden':'true'})
+                .textContent = coefficient(edge.coupling);
+        }
+    }
+
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const id of visibleNodes) {
+        const [x,y] = nodePosition(id);
+        left = Math.min(left,x);
+        right = Math.max(right,x);
+        top = Math.min(top,y);
+        bottom = Math.max(bottom,y);
+        const chosen = id === (selectedEdge?.target ?? selectedId);
+        const endpoint = id === selectedEdge?.source;
+        const seed = state.mode === 'propagation' && id === state.seed;
+        const color = seed ? colors.seed : active.has(id) ? colors.active : colors[state.mode === 'potential' ? 'potential' : 'inactive'];
+        const emphasized = chosen || endpoint || seed;
+        const radius = emphasized ? nodeSize.focused : nodeSize.normal;
+        const group = svg(nodeElements,'g',{class:emphasized?'vertex emphasized':'vertex','data-node':id,'aria-label':'建筑 '+id,
+            style:`--node-radius:${radius}px;--hit-radius:3.8px;--ring-radius:${nodeSize.ring}px`,
+            role:'button',tabindex:chosen?'0':'-1',transform:'translate('+x+' '+y+')'});
+        svg(group,'title').textContent = id;
+        svg(group,'circle',{class:'node-hit','aria-hidden':'true'});
+        svg(group,'circle',{class:'node-dot',fill:color,
+            opacity:emphasized||active.has(id)||local||state.mode==='potential'?1:.8});
+        if (emphasized) svg(group,'circle',{class:'node-ring',stroke:color});
+        const idLabel = svg(group,'text',{visibility:emphasized?'visible':'hidden'});
+        idLabel.textContent = id;
+    }
+    edgeLayer.replaceChildren(edgeElements);
+    nodeLayer.replaceChildren(nodeElements);
+    visibleBounds = {left,right,top,bottom};
+    const prefix = pairOnly ? '选中建筑对' : local ? '邻接子图' : '全图';
+    get('graph-count').textContent = prefix+' · '+visibleNodes.length+' 节点 · '+visibleEdges.length+' 条有向边'
+        +(state.mode === 'propagation' ? ' · 全场 '+active.size+' 栋已激活' : '');
+}
+
+function property(list, name, value, wide=false) {
+    const row = document.createElement('div');
+    if (wide) row.className = 'wide';
+    const term = document.createElement('dt'), entry = document.createElement('dd');
+    term.textContent = name;
+    entry.append(value ?? '');
+    row.append(term,entry);
+    list.append(row);
+}
+
+function displayRescueProperties(list, building, {layout, seed, material, profile}) {
+    if (!Object.hasOwn(rescueSummaries, building)) return;
+    const summary = rescueSummaries[building];
+    const reference = summary.status === 'needs_frontage_review';
+    const time = summary.minutes == null ? '未知' : number(summary.minutes, 2)+' 分钟';
+    property(list,'最短救援时间',reference ? '建筑末段待核' : time+'（估算）');
+    if (reference) {
+        property(list,'到路网参考点',time);
+        property(list,'参考点距建筑',number(summary.reference_gap_m, 1)+' 米');
+    }
+    property(list,'出发消防站',summary.station);
+    const mode = {car_run:'消防车＋跑步', motorcycle_run:'摩托车＋跑步'}[summary.mode];
+    property(list,'出行方式',summary.status === 'same_site' ? '站点同址' : mode);
+    const link = document.createElement('a');
+    link.href = 'routes.html?'+new URLSearchParams({building, layout, seed, material, profile});
+    link.textContent = reference ? '查看参考路线' : '查看最短路线';
+    property(list,'救援路线',link);
+}
+
+function displayEdge(edge, state) {
+    const list = get('property-list');
+    const reverse = sceneEdges.get(edgeId(edge.target,edge.source));
+    get('detail-title').textContent = edge.source+' → '+edge.target;
+    get('detail-subtitle').textContent = state.mode === 'propagation' ? '本情景中对目标激活的贡献' : '同一布局下的直接辐射关系';
+    get('use-seed').hidden = true;
+    property(list,'发射建筑',edge.source);
+    property(list,'接收建筑',edge.target);
+    property(list,'辐射耦合系数',coefficient(edge.coupling));
+    property(list,'几何布局',get('layout').selectedOptions[0].textContent);
+    if (state.mode === 'propagation') {
+        property(list,'源节点激活时刻',formatTime(activations[index.get(edge.source)]));
+        property(list,'目标激活时刻',formatTime(edge.until));
+        property(list,'目标达阈值前累计贡献',coefficient(edge.dose));
+        property(list,'占目标累计暴露',(edge.share*100).toFixed(1)+'%');
+    }
+    get('relations-title').textContent = '两栋之间的潜在辐射关系';
+    get('direction-label').hidden = true;
+    get('relation-table').hidden = true;
+    get('edge-endpoints').hidden = false;
+    const pair = get('pair-directions');
+    pair.hidden = false;
+    pair.replaceChildren();
+    const pairEdges = reverse ? [edge, reverse] : [edge];
+    pairEdges.sort((a,b) => a.source.localeCompare(b.source));
+    for (const candidate of pairEdges) {
+        const inView = modeEdgeIndex.has(candidate.key);
+        const button = document.createElement('button');
+        const direction = document.createElement('span');
+        const weight = document.createElement('span');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', candidate.key === edge.key);
+        direction.textContent = candidate.source+' → '+candidate.target;
+        weight.textContent = coefficient(candidate.coupling);
+        if (!inView) {
+            const hint = document.createElement('small');
+            hint.textContent = ' · 查看潜在边';
+            weight.append(hint);
+        }
+        button.append(direction,weight);
+        button.onclick = () => {
+            if (!inView) {
+                stopPlayback();
+                get('mode').value = 'potential';
+            }
+            selectEdge(candidate);
+        };
+        pair.append(button);
+    }
+    for (const [button,id] of [['inspect-from',edge.source],['inspect-to',edge.target]]) {
+        get(button).textContent = '查看 '+id;
+        get(button).onclick = () => selectNode(id);
+    }
+}
+
+function displayNode(state) {
+    const node = scene.buildings[index.get(selectedId)];
+    const list = get('property-list');
+    const incident = adjacent.get(selectedId);
+    const inbound = incident.filter(edge => edge.target === selectedId).length;
+    get('detail-title').textContent = selectedId;
+    get('detail-subtitle').textContent = '建筑节点 · 形态属性取自来源轮廓';
+    get('use-seed').hidden = false;
+    property(list,'模型高度',number(node.height_m,1)+' m');
+    property(list,'来源占地面积',number(node.footprint_area_m2,1)+' ㎡');
+    property(list,'凹凸度',number(node.concavity));
+    property(list,'等周紧凑度',number(node.compactness));
+    property(list,'伸长率',number(node.elongation));
+    property(list,'潜在入边 / 出边',inbound+' / '+(incident.length-inbound));
+    if (state.mode === 'propagation') {
+        const at = activations[index.get(selectedId)];
+        const activated = at >= 0 && at <= now;
+        const tau = data.profiles[state.profile].scale;
+        const strength = selectedId === state.seed ? data.initial_strength : data.fractions[state.material];
+        property(list,'情景激活时刻',formatTime(at));
+        property(list,'当前发射强度',activated ? number(strength*Math.exp(-(now-at)/tau)) : '0');
+    }
+    displayRescueProperties(list,selectedId,state);
+    property(list,'原建筑 ID',node.source_id,true);
+    if (facilities.has('building:'+selectedId)) property(list,'设施用途','消防站（用户补充）');
+    get('relations-title').textContent = state.mode === 'propagation' ? '当前传播边' : '潜在辐射边';
+    get('direction-label').hidden = false;
+    get('relation-table').hidden = false;
+    get('edge-endpoints').hidden = true;
+    get('pair-directions').hidden = true;
+    get('dose-header').hidden = state.mode !== 'propagation';
+    const tbody = get('relation-rows');
+    tbody.replaceChildren();
+    const direction = get('direction').value;
+    const relevant = modeEdges.filter(edge =>
+        (direction !== 'out' && edge.target === selectedId) ||
+        (direction !== 'in' && edge.source === selectedId)
+    ).sort((a,b) => (b.dose??b.coupling)-(a.dose??a.coupling));
+    for (const edge of relevant) {
+        const row = tbody.insertRow();
+        const button = document.createElement('button');
+        button.textContent = edge.source+' → '+edge.target;
+        button.onclick = () => selectEdge(edge);
+        row.insertCell().append(button);
+        row.insertCell().textContent = coefficient(edge.coupling);
+        if (state.mode === 'propagation') row.insertCell().textContent = (edge.share*100).toFixed(1)+'%';
+    }
+    if (!relevant.length) {
+        const entry = tbody.insertRow().insertCell();
+        entry.colSpan = state.mode === 'propagation' ? 3 : 2;
+        entry.textContent = '当前条件下没有关联边。';
+    }
+}
+
+function displayFacility(facility) {
+    const station = facility.facility_type === 'fire_station';
+    const key = facility.facility_id || facility.osm_uid;
+    const tags = JSON.parse(facility.tags_json);
+    const list = get('property-list');
+    get('detail-title').textContent = facility.name || facilityButtons.get(key).textContent;
+    get('detail-subtitle').textContent = facility.osm_uid ? 'OSM 设施记录 · '+facility.source_snapshot_utc.slice(0,10) : '用户补充 · 位置取自建筑轮廓';
+    get('use-seed').hidden = true;
+    property(list,'设施类型',station ? '消防救援站' : '消火栓');
+    if (facility.osm_uid) property(list,'OSM 原 ID',facility.osm_uid);
+    if (facility.building_id) property(list,'关联建筑',facility.building_id);
+    property(list,station ? '站址代表点（WGS84）' : '点位坐标（WGS84）',`${facility.lon}, ${facility.lat}`);
+    if (station && tags.operator) property(list,'来源运营方',tags.operator);
+    if (tags['fire_hydrant:type'] === 'pillar') property(list,'来源设备类型','柱式');
+    if (tags['fire_hydrant:position'] === 'sidewalk') property(list,'来源位置标签','人行道');
+    property(list,'平江窗口',facility.intersects_pingjiang_window ? '与窗口相交' : '窗口外');
+    property(list,'距窗口直线距离',number(facility.straight_line_to_window_m,1)+' 米');
+    property(list,'现场状态','待核实');
+    get('facility-osm').hidden = !facility.osm_uid;
+    if (facility.osm_uid) get('facility-osm').href = 'https://www.openstreetmap.org/'+facility.osm_uid.split(':').slice(1).join('/');
+    get('facility-building').hidden = !facility.building_id;
+    get('facility-building').onclick = event => {event.preventDefault();selectNode(facility.building_id);};
+}
+
+function renderInspector(state, selectedEdge) {
+    const facility = facilities.get(selectedFacilityId);
+    get('property-list').replaceChildren();
+    get('return-to-building').hidden = !facility;
+    get('relation-section').hidden = Boolean(facility);
+    get('facility-links').hidden = !facility;
+    for (const [id,button] of facilityButtons) button.setAttribute('aria-pressed',id === selectedFacilityId);
+    if (facility) displayFacility(facility);
+    else if (selectedEdge) displayEdge(selectedEdge,state);
+    else displayNode(state);
+}
+
+function selectFacility(id) {
+    selectedFacilityId = id;
+    renderInspector(filterState(),modeEdgeIndex.get(edgeKey));
+}
+
+function setupFacilities() {
+    if (!facilities.size) return;
+    get('facilities').hidden = false;
+    get('facility-map').href = data.fire_facilities_page;
+    get('facility-status').textContent = facilities.size+' 条设施记录';
+    for (const [id,facility] of facilities) {
+        const station = facility.facility_type === 'fire_station';
+        const button = document.createElement('button');
+        const marker = document.createElement('span');
+        marker.className = station ? 'facility-mark station' : 'facility-mark';
+        marker.setAttribute('aria-hidden','true');
+        button.type = 'button';
+        button.append(marker, station ? facility.name : `消火栓 · ${Math.round(facility.straight_line_to_window_m)} 米`);
+        button.onclick = () => selectFacility(id);
+        get('facility-list').append(button);
+        facilityButtons.set(id,button);
+    }
+    get('return-to-building').onclick = () => selectFacility(null);
+    query('facilities',{}).then(result => {
+        if (result?.source === 'neo4j' && result.facilities?.length === facilities.size) {
+            get('facility-status').textContent = facilities.size+' 条设施记录 · Neo4j 已核对';
+        }
+    });
+}
+
+function render(fitView=false) {
+    const state = filterState();
+    const propagation = state.mode === 'propagation';
+    const nextEdges = propagation ? scenarioEdges(state) : geometry;
+    if (nextEdges !== modeEdges) {
+        modeEdges = nextEdges;
+        modeEdgeIndex = new Map(modeEdges.map(edge => [edge.key,edge]));
+    }
+    const selectedEdge = modeEdgeIndex.get(edgeKey);
+    if (!selectedEdge) {
+        edgeKey = null;
+        if (pairOnly) {
+            pairOnly = false;
+            fitView = true;
+        }
+    }
+    get('frame').classList.toggle('pair-view',pairOnly);
+    get('neighbors').hidden = pairOnly;
+    const focusPair = get('focus-pair');
+    focusPair.hidden = !selectedEdge;
+    focusPair.textContent = pairOnly ? '退出双栋视图' : '只看这两栋';
+    focusPair.setAttribute('aria-pressed',pairOnly);
+    get('time').value = (now * minutesPerModelUnit).toFixed(2);
+    get('time').setAttribute('aria-valuetext',formatTime(now));
+    get('time-label').textContent = formatMinutes(now)+' / '+formatTime(data.horizon);
+    get('timeline').hidden = !propagation;
+    get('node-directions').hidden = Boolean(selectedEdge);
+    get('scenario-key').hidden = !propagation;
+    get('direction-key').textContent = propagation
+        ? '连线表示发射栋先激活，并在接收栋达阈值前提供辐射。'
+        : '每条箭头都有自己的系数。两条相反的箭头表示两个方向都有潜在辐射。';
+    for (const item of document.querySelectorAll('[data-scenario]')) item.hidden = !propagation;
+    updateSourceStatus();
+    graphView(state,selectedEdge);
+    if (!camera || fitView) fitCamera();
+    renderInspector(state,selectedEdge);
+}
+
+function setCamera(next) {
+    camera = next;
+    const unitsPerPixel = Math.max(camera[2]/graph.clientWidth,camera[3]/graph.clientHeight);
+    graph.setAttribute('viewBox', camera.join(' '));
+    graph.style.setProperty('--graph-pixel', unitsPerPixel+'px');
+    const arrow = get('arrow');
+    arrow.setAttribute('markerWidth',6.5*unitsPerPixel);
+    arrow.setAttribute('markerHeight',6.5*unitsPerPixel);
+}
+
+function fitCamera() {
+    const viewportWidth = graph.clientWidth;
+    const viewportHeight = graph.clientHeight;
+    if (!viewportWidth || !viewportHeight || !visibleBounds) return;
+    const {left,top,right,bottom} = visibleBounds;
+    const width = right-left;
+    const height = bottom-top;
+    const curvePadding = pairOnly ? 36 : 3;
+    const marginX = Math.min(20, viewportWidth*.08);
+    const marginY = Math.min(50, viewportHeight*.14);
+    const scale = Math.max((width+curvePadding)/(viewportWidth-2*marginX),
+        (height+curvePadding)/(viewportHeight-2*marginY), .2);
+    fittedWidth = viewportWidth * scale;
+    const fittedHeight = viewportHeight * scale;
+    followFit = true;
+    setCamera([(left+right-fittedWidth)/2, (top+bottom-fittedHeight)/2, fittedWidth, fittedHeight]);
+}
+
+function zoomCamera(factor, anchorX=.5, anchorY=.5) {
+    if (!camera) return;
+    const [x,y,width,height] = camera;
+    const nextWidth = Math.max(fittedWidth/maxZoom,Math.min(fittedWidth*2,width*factor));
+    const nextHeight = height*nextWidth/width;
+    followFit = false;
+    setCamera([x+(width-nextWidth)*anchorX,y+(height-nextHeight)*anchorY,nextWidth,nextHeight]);
+}
+
+function pointerCoordinate(event) {
+    return new DOMPoint(event.clientX,event.clientY).matrixTransform(graph.getScreenCTM().inverse());
+}
+
+let wheelFrame = 0;
+let wheelFactor = 1;
+graph.addEventListener('wheel', event => {
+    if (!camera) return;
+    event.preventDefault();
+    if (!event.deltaY) return;
+    wheelFactor *= event.deltaY < 0 ? .86 : 1/.86;
+    cancelAnimationFrame(wheelFrame);
+    wheelFrame = requestAnimationFrame(() => {
+        const point = pointerCoordinate(event);
+        zoomCamera(wheelFactor,(point.x-camera[0])/camera[2],(point.y-camera[1])/camera[3]);
+        wheelFactor = 1;
+    });
+},{passive:false});
+
+let drag = null;
+let dragged = false;
+let panFrame = 0;
+graph.addEventListener('pointerdown', event => {
+    if (!camera || !event.isPrimary || event.button !== 0) return;
+    dragged = false;
+    drag = {pointer:event.pointerId, x:camera[0], y:camera[1],
+        scale:Math.max(camera[2]/graph.clientWidth,camera[3]/graph.clientHeight),
+        clientX:event.clientX, clientY:event.clientY};
+});
+graph.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    const dx = event.clientX-drag.clientX, dy = event.clientY-drag.clientY;
+    if (!dragged) {
+        if (Math.hypot(dx,dy) < 5) return;
+        graph.setPointerCapture(event.pointerId);
+        graph.classList.add('panning');
+        dragged = true;
+        followFit = false;
+    }
+    camera[0] = drag.x-dx*drag.scale;
+    camera[1] = drag.y-dy*drag.scale;
+    cancelAnimationFrame(panFrame);
+    panFrame = requestAnimationFrame(() => graph.setAttribute('viewBox', camera.join(' ')));
+});
+for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    graph.addEventListener(name, event => {
+        if (drag?.pointer !== event.pointerId) return;
+        drag = null;
+        graph.classList.remove('panning');
+    });
+}
+graph.addEventListener('click', event => {
+    if (!dragged) return;
+    dragged = false;
+    event.stopPropagation();
+}, true);
+
+graph.addEventListener('click', event => {
+    const node = event.target.closest('[data-node]');
+    if (node) {
+        selectNode(node.dataset.node);
+        return;
+    }
+    const key = event.target.closest('[data-edge]')?.dataset.edge;
+    const edge = modeEdgeIndex.get(key) ?? overviewEdgeAt(event);
+    if (edge) selectEdge(edge);
+});
+get('nodes').addEventListener('keydown', event => {
+    const node = event.target.closest('[data-node]');
+    if (node && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        selectNode(node.dataset.node);
+    }
+});
+
+if (data.area_label) {
+    document.title = data.area_label+' · 建筑传播图谱';
+    get('page-title').textContent = data.area_label+'建筑传播图谱';
+}
+if (scene.layout_labels) {
+    get('layout').replaceChildren(...Object.entries(scene.layout_labels).map(([key,label])=>new Option(label,key)));
+}
+for (const id of index.keys()) {
+    get('seed').append(new Option(id,id));
+    get('node-select').append(new Option(id,id));
+}
+for (const key of ['mode','layout','seed','material','profile']) {
+    const control = get(key);
+    const wanted = startOptions.get(key) ?? (key === 'seed' ? scene.default_seed : null);
+    if ([...control.options].some(item => item.value === wanted)) control.value = wanted;
+}
+get('node-select').value = selectedId;
+get('node-select').onchange = event => selectNode(event.target.value);
+get('direction').onchange = () => render();
+get('neighbors').onclick = () => {
+    const button = get('neighbors');
+    button.setAttribute('aria-pressed',button.getAttribute('aria-pressed') !== 'true');
+    render(true);
+};
+get('focus-pair').onclick = () => {
+    pairOnly = !pairOnly;
+    render(true);
+};
+get('zoom-in').onclick = () => zoomCamera(.76);
+get('zoom-out').onclick = () => zoomCamera(1.32);
+get('fit').onclick = fitCamera;
+get('mode').onchange = () => { stopPlayback(); edgeKey = null; render(); };
+get('layout').onchange = () => { edgeKey = null; changeCase(); };
+get('seed').onchange = () => {
+    selectedId = get('seed').value;
+    get('node-select').value = selectedId;
+    edgeKey = null;
+    selectedFacilityId = null;
+    changeCase(true);
+};
+for (const key of ['material','profile']) get(key).onchange = () => { edgeKey = null; changeCase(); };
+get('use-seed').onclick = () => {
+    get('mode').value = 'propagation';
+    get('seed').value = selectedId;
+    changeCase(true);
+};
+get('time-scale').textContent = '每模型时间单位约合 '+minutesPerModelUnit+' 分钟。';
+for (const option of [...get('profile').options]) {
+    if (!(option.value in data.profiles)) {option.remove();continue;}
+    option.textContent += ' τ＝'+formatTime(data.profiles[option.value].scale);
+}
+get('time').max = (data.horizon * minutesPerModelUnit).toFixed(2);
+get('time').step = (0.05 * minutesPerModelUnit).toFixed(2);
+get('time').oninput = event => {
+    stopPlayback();
+    now = Number((event.target.valueAsNumber / minutesPerModelUnit).toFixed(2));
+    render();
+};
+get('end').onclick = () => {stopPlayback(); now = data.horizon; render();};
+get('play').onclick = () => {
+    if (timer) {stopPlayback(); return;}
+    if (now >= data.horizon) now = 0;
+    get('play').textContent = '暂停';
+    render();
+    timer = setInterval(() => {
+        now = Math.min(data.horizon, now+.25);
+        render();
+        if (now >= data.horizon) stopPlayback();
+    },100);
+};
+new ResizeObserver(() => {
+    if (followFit) fitCamera();
+    else if (graph.clientWidth && graph.clientHeight) setCamera(camera);
+}).observe(graph);
+setupFacilities();
+changeCase();
+</script>
+</body>
+</html>

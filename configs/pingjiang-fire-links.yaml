@@ -1,0 +1,48 @@
+scenario_id: fire_links_20261202_v1
+base_scenario_id: rescue_prestudy_20261201_v1
+dynamic_scenario_id: rescue_dynamic_20261201_v1
+sample_seed: 20261202
+geometry:
+  rays_exponent: 12  # 4096 cosine-weighted Sobol samples per emitting lateral envelope
+  coarse_rays_exponent: 10
+  max_ray_length_m: 60
+  shorter_ray_length_m: 40
+  contact_review_distance_m: 0.05
+  start_offset_m: 0.00001
+  model: ground_based_prisms_at_source_max_height
+  roof_emission: false
+  flat_roof_receiving: true
+  include_context_receivers: false
+  context_buildings_as_occluders: true
+  coordinate_precision_for_display_m: 0.01
+simulation:
+  rounds: 24
+  active_lifetime_rounds: 6
+  cumulative_exposure_threshold: 0.12
+  threshold_factors: [0.5, 1.0, 2.0]
+  minimum_exposure_for_display: 0.00001
+  physical_time_unit: null
+  dose_unit: normalized_exposure_per_abstract_round
+  forced_seed_emission_fraction: 1.0
+material_scenarios:
+  timber:
+    name: 全部木结构（假设）
+    secondary_emitting_fraction: 1.0
+    explanation: All lateral surfaces are assumed potentially radiating after activation; no verified wood species, moisture or fire retardance.
+  masonry:
+    name: 全部砖混（假设）
+    secondary_emitting_fraction: 0.25
+    explanation: A hypothetical 25% effective opening/emission fraction stands for secondary escape from burning contents; masonry itself is not combustible in this model.
+material_fraction_sensitivity_masonry: [0.1, 0.25, 0.5]
+layouts:
+  baseline: 来源几何
+  setback: 既有三栋退让假设
+layout_choices: "22002"
+notes:
+  - Structural material labels alone do not specify ignition or fire-spread physics.
+  - Material emission fractions and activation threshold are explicitly hypothetical and uncalibrated.
+  - Same initial source, threshold, contents proxy and duration in both material scenarios; seed emits at 1 in both.
+  - No wind, smoke, firebrands, convection, flame impingement, shared-wall transmission, firefighting or collapse is computed.
+  - Water is displayed but does not block line-of-sight radiation.
+  - Touching or overlapping footprint pairs are excluded from propagation and retained in a separate review table.
+  - This is a finite geometric-exposure network and abstract cascade, not FDS or validated fire prediction.

@@ -1,0 +1,5 @@
+fire_decay_pingjiang_frame_20261206_v1:
+  X0829:
+    source_id: rhino:b238287b-aeb5-4be1-a435-e3f1d82df1e3:component:74809
+    name: X0829 消防站
+    facility_type: fire_station

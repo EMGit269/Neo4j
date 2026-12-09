@@ -1,0 +1,38 @@
+scenario_id: fire_morphology_20261203_v1
+base_fire_scenario: fire_links_20261202_v1
+real_building_count: 12
+focal_selection: maximum_concavity_before_exposure_then_11_nearest_representative_points
+geometry:
+  patch_width_m: 4.0
+  patch_height_m: 3.0
+  rays_exponent: 10
+  max_ray_length_m: 60.0
+  contact_review_distance_m: 0.05
+  start_offset_m: 0.00001
+  sample_seed: 20261203
+controlled_geometry:
+  patch_width_m: 3.0
+  patch_height_m: 3.0
+  rays_exponent: 10
+simulation:
+  rounds: 24
+  active_lifetime_rounds: 6
+  cumulative_exposure_threshold: 0.12
+  initial_reference_area_m2: 6.0
+  threshold_factors: [0.5, 1.0, 2.0]
+materials:
+  masonry:
+    label: 全部砖混（外逸比例0.25假设）
+    secondary_emitting_fraction: 0.25
+  timber:
+    label: 全部木结构（外逸比例1.0假设）
+    secondary_emitting_fraction: 1.0
+notes:
+  - No real courtyard dimensions are inferred from gaps between buildings.
+  - Courtyard and U-shaped variants are idealized equal-area 400m2 and equal-height 6m controls, not site design proposals.
+  - No empirical concavity or courtyard multiplier is applied.
+  - Same-building exterior wing-to-wing radiation is retained; no internal spread or shared-wall transmission is inferred.
+  - Roofs are flat mean receiving sinks, never emit or activate.
+  - Material fractions, activation threshold and abstract rounds are uncalibrated assumptions.
+  - Equal total imposed initial source and equal per-area initial source are compared; secondary source total is endogenous.
+  - No wind, convection, smoke, firebrands, flame impingement, ventilation, reflection, collapse or firefighting is modeled.

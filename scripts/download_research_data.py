@@ -46,6 +46,8 @@ def main(args):
     destination = args.destination.resolve()
     cache = destination / ".local/research-data-downloads"
     cache.mkdir(parents=True, exist_ok=True)
+    if args.part != "all" and args.part not in {asset["part"] for asset in document["assets"]}:
+        raise SystemExit(f"Unknown part for this manifest: {args.part}")
     for asset in document["assets"]:
         if args.part != "all" and asset["part"] != args.part:
             continue
@@ -69,5 +71,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=Path("datasets/suzhou-20261125.json"))
     parser.add_argument("--destination", type=Path, default=Path("."))
-    parser.add_argument("--part", choices=["all", "sources", "analysis"], default="all")
+    parser.add_argument(
+        "--part", default="all", help="Part name from the selected manifest, or all"
+    )
     main(parser.parse_args())

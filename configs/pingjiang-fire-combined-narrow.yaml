@@ -1,0 +1,6 @@
+scenario_id: fire_combined_pingjiang_frame_20261207_v4
+running:
+  width_m: 0.50
+  speed_by_width_kmh: [[0.50, 3.6], [0.90, 5.4], [1.50, 7.2]]
+  steps_speed_kmh: 3.6
+  frontage_approach_speed_kmh: 5.4

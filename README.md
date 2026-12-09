@@ -4,6 +4,11 @@
 当前研究数据为苏州城市模型，保留窗口 **模型 X=23000–29000、Y=0–5000**。
 已恢复 WGS84 地理位置，窗口约 5.71×5.54 km，投影面积 **31.6386 km²**。
 
+## 平江火灾与消防救援实验
+
+包含全窗口火灾图谱、蔓延演示、两站组合路径、论文方法复算和 Codex 接续说明。
+[启动与复现](docs/pingjiang-fire-release.md) · [GitHub Release](https://github.com/EMGit269/Neo4j/releases/tag/pingjiang-fire-20261209)
+
 ## 当前数据与入口
 
 - 原始模型：`source_files/苏州城市模型.3dm`，只读保留。

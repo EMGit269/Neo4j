@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平江消防站到达时间</title>
+<style>
+:root{color-scheme:light;--ink:#163535;--muted:#536664;--line:#d6e0dc;--accent:#007064}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f7f9f7;font:15px/1.5 "Inter","PingFang SC","Microsoft YaHei",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:17px 26px;border-bottom:1px solid var(--line);background:white}
+h1{margin:0;font-size:22px}a{color:var(--accent)}main{display:grid;grid-template-columns:1fr 310px;min-height:calc(100vh - 69px)}
+.map{position:relative;min-width:0;min-height:560px;background:#eaf0ed}canvas{position:absolute;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+aside{padding:21px 19px;background:white;border-left:1px solid var(--line)}label,legend{display:block;font-weight:650;margin-bottom:6px}
+select,input,button{font:inherit;color:inherit;background:white;border:1px solid #abbeba;border-radius:7px;padding:7px 9px}
+select{width:100%;margin-bottom:17px}fieldset{border:0;padding:0;margin:0 0 17px}.modes{display:flex;flex-wrap:wrap;gap:6px}
+button{cursor:pointer}button[aria-pressed=true]{background:#dcf2eb;color:#00594e;border-color:#508c81}
+.lookup{display:flex;gap:6px}.lookup input{width:100%;min-width:0}.lookup button{white-space:nowrap}small{color:var(--muted)}
+#details{border-top:1px solid var(--line);margin-top:19px;padding-top:13px;min-height:114px}.detail{padding:8px 0;border-bottom:1px solid #ecf0ee}.detail strong{display:block}
+.detail small{display:block}.winning-station{color:var(--accent)}
+.detail .reference-button{display:block;margin-top:5px;font-size:13px;padding:3px 7px}
+.legend,.scale,.controls{position:absolute;padding:7px 10px;background:#fff;border:1px solid #d2e0da;border-radius:7px;box-shadow:0 2px 8px #19392c16}
+.legend{bottom:12px;left:12px;display:flex;gap:12px;flex-wrap:wrap}.legend span{white-space:nowrap}.swatch{display:inline-block;width:11px;height:11px;margin-right:4px;border-radius:2px}
+.controls{top:12px;right:12px;display:flex;padding:4px;gap:3px}.controls button{padding:3px 9px}.scale{bottom:12px;right:12px}
+@media(max-width:800px){main{grid-template-columns:1fr}.map{min-height:61vh}aside{border-left:0;border-top:1px solid var(--line)}header{padding:13px 15px}h1{font-size:18px}.scale{display:none}}
+</style>
+</head>
+<body>
+<header><h1>平江消防站到达时间</h1><a id="route-download" href="routes.csv">逐栋明细 CSV</a></header>
+<main>
+  <section class="map" aria-label="消防出行地图">
+    <canvas id="map" aria-label="点击建筑查看路径"></canvas>
+    <div class="controls"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="缩小">−</button><button id="reset">全图</button></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:#218675"></i>≤5 分</span>
+      <span><i class="swatch" style="background:#9ac9af"></i>5–10 分</span>
+      <span><i class="swatch" style="background:#ebc67f"></i>＞10 分</span>
+      <span><i class="swatch" style="background:#c3c1ba"></i>暂无路径</span>
+    </div>
+    <div class="scale" id="scale"></div>
+  </section>
+  <aside>
+    <label for="station">出发消防站</label><select id="station"></select>
+    <fieldset><legend>出行方式</legend><div class="modes" id="modes"></div></fieldset>
+    <label id="candidate-layer" hidden style="display:none"><input id="candidate-toggle" type="checkbox"> 显示摩托车候选巷道</label>
+    <label id="narrow-layer" hidden style="display:none"><input id="narrow-toggle" type="checkbox"> 显示恢复连通的窄段</label>
+    <label id="overlap-layer" hidden style="display:none"><input id="overlap-toggle" type="checkbox"> 显示道路与建筑轮廓叠压</label>
+    <form id="lookup"><label for="building">建筑编号</label><div class="lookup"><input id="building" placeholder="例如 X0829" list="ids" autocomplete="off"><datalist id="ids"></datalist><button>查看</button></div></form>
+    <div id="details" aria-live="polite"></div>
+    <p><small id="method">时间按街段假设速度计算，从站点近路代理点到建筑临街代理点。虚线标示待核的两端接驳，接驳时间未计入。</small></p>
+    <small>底图使用 Rhino 建筑及 OpenStreetMap 道路与水域。</small>
+  </aside>
+</main>
+<script id="route-data" type="application/json">__ROUTE_DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('route-data').textContent);
+const labels = data.combined
+  ? {best:'最快组合', car_run:'消防车＋跑步', motorcycle_run:'摩托车＋跑步'}
+  : {car:'消防车辆', motorcycle:'摩托车', foot:'步行'};
+const statusLabels = {
+  same_site:'站点位于此建筑', no_frontage_proxy:'缺少临街代理点', no_mode_frontage:'近旁道路不满足该方式的条件',
+  disconnected:'可用于该方式的路网未连通', no_origin_proxy:'站点缺少出发代理点',
+  needs_frontage_review:'建筑末段待核'
+};
+const map = document.getElementById('map'), context = map.getContext('2d');
+const station = document.getElementById('station'), details = document.getElementById('details');
+const modeButtons = document.getElementById('modes'), lookup = document.getElementById('building');
+const candidateToggle = document.getElementById('candidate-toggle');
+const narrowToggle = document.getElementById('narrow-toggle');
+const overlapToggle = document.getElementById('overlap-toggle');
+const buildingById = new Map(data.buildings);
+const stationNames = new Map(data.stations.map(([id, name]) => [id, name]));
+let mode = data.combined ? 'best' : 'foot', selected = null, zoom = 1, offset = [0,0], drag = null;
+let referenceSelection = null;
+let chosenStation = data.stations[0][0];
+let size = [1,1], ratio = 1, fit = 1;
+if (data.combined) {
+  station.add(new Option('两座消防站', ''));
+  const download = document.getElementById('route-download');
+  download.href = 'fastest-two-stations.csv';
+  download.textContent = '两站对照 CSV';
+  document.getElementById('method').textContent =
+    '紫色为车行，橙色为跑步，圆点为下车点。橙色虚线是计入时间的最近道路接驳估算，红色虚线提示几何冲突待核。';
+  document.querySelector('.legend span:last-child').hidden = true;
+}
+if (data.nearestRoad) {
+  document.getElementById('method').textContent =
+    '紫色为车行，橙色为跑步，橙色虚线是通过几何筛查的末段。蓝点标出原始路网中几何最近的位置。';
+  const pending = document.querySelector('.legend span:last-child');
+  pending.hidden = false;
+  pending.lastChild.textContent = '末段待核';
+}
+if (data.referenceRoutes) {
+  document.getElementById('method').textContent += ' 深青色方点是灰色建筑的参考路线终点。';
+}
+if (data.motorcycleCandidates) {
+  const layer = document.getElementById('candidate-layer');
+  layer.hidden = false;
+  layer.style.removeProperty('display');
+  candidateToggle.onchange = paint;
+}
+if (data.narrowRunningPieces) {
+  const layer = document.getElementById('narrow-layer');
+  layer.hidden = false;
+  layer.style.removeProperty('display');
+  narrowToggle.onchange = paint;
+  document.getElementById('method').textContent +=
+    '本情景按 0.50 米单人通行包络试算。';
+}
+if (data.roadBuildingOverlaps) {
+  const layer = document.getElementById('overlap-layer');
+  layer.hidden = false;
+  layer.style.removeProperty('display');
+  overlapToggle.onchange = paint;
+}
+if (data.osmOverlapScenario) {
+  document.getElementById('method').textContent +=
+    '红色虚线为按 OSM 保留的跑步叠压疑点路段，现场宽度待核。';
+}
+for (const [id, name] of data.stations) station.add(new Option(name, id));
+for (const [key, label] of Object.entries(labels)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.dataset.mode = key;
+  button.onclick = () => { mode = key; referenceSelection = null; update(); };
+  modeButtons.append(button);
+}
+const list = document.getElementById('ids');
+for (const [id] of data.buildings) list.append(new Option(id, id));
+function position([x,y]) {
+  const scale = fit * zoom;
+  return [(x - data.bounds[0] / 2) * scale + size[0] / 2 + offset[0],
+    (data.bounds[1] / 2 - y) * scale + size[1] / 2 + offset[1]];
+}
+function path(points) {
+  points.forEach((point, i) => {
+    const [x,y] = position(point);
+    if (i === 0) context.moveTo(x,y); else context.lineTo(x,y);
+  });
+}
+function fill(rings,color) {
+  context.beginPath();
+  for (const ring of rings) { path(ring); context.closePath(); }
+  context.fillStyle = color;
+  context.fill('evenodd');
+}
+function stroke(line, color, width, dash = []) {
+  if (!line || line.length < 2) return;
+  context.beginPath();
+  path(line);
+  context.strokeStyle = color;
+  context.lineWidth = width;
+  context.setLineDash(dash);
+  context.stroke();
+  context.setLineDash([]);
+}
+function dot(point, radius, color) {
+  const [x,y] = position(point);
+  context.beginPath(); context.arc(x,y,radius,0,Math.PI * 2);
+  context.fillStyle = color; context.fill();
+  context.strokeStyle = '#ffffff'; context.lineWidth = 1.5; context.stroke();
+}
+function color(time) {
+  if (time === null) return '#c3c1ba';
+  if (time <= 5) return '#218675';
+  return time <= 10 ? '#9ac9af' : '#ebc67f';
+}
+function routeScope(id) {
+  if (mode === 'best' && referenceSelection?.id === id) return referenceSelection.scope;
+  if (mode === 'best') return data.stationComparison[id];
+  return [chosenStation, mode];
+}
+function result(id) {
+  const [facility, travelMode] = routeScope(id);
+  return data.results[facility][travelMode][id];
+}
+function referenceRoute(id, facility, travelMode) {
+  return data.referenceRoutes?.[facility]?.[travelMode]?.[id];
+}
+function fitReference(id, reference) {
+  const points = [reference.endpoint, ...reference.motor, ...(reference.run || []), ...buildingById.get(id)[0][0]];
+  const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const targetScale = .78 * Math.min(size[0] / Math.max(maxX - minX, 20), size[1] / Math.max(maxY - minY, 20));
+  zoom = Math.min(7, targetScale / fit);
+  offset = [0, 0];
+  const [x,y] = position([(minX + maxX) / 2, (minY + maxY) / 2]);
+  offset = [size[0] / 2 - x, size[1] / 2 - y];
+  paint();
+}
+function paint() {
+  context.setTransform(ratio,0,0,ratio,0,0);
+  context.clearRect(0,0,...size);
+  for (const polygon of data.water) fill(polygon,'#aed4df');
+  for (const line of data.roads) stroke(line,'#fdfefc',2);
+  if (candidateToggle.checked) {
+    for (const line of data.motorcycleCandidates || []) stroke(line,'#008378',2,[3,2]);
+  }
+  if (narrowToggle.checked) {
+    for (const line of data.narrowRunningPieces || []) stroke(line,'#154ca8',3,[3,3]);
+  }
+  for (const [id, polygons] of data.buildings) {
+    for (const polygon of polygons) fill(polygon, id === selected ? '#633bad' : color(result(id)[1]));
+  }
+  if (overlapToggle.checked) {
+    for (const line of data.roadBuildingOverlaps || []) stroke(line,'#a7232c',2,[4,3]);
+  }
+  const scope = selected ? routeScope(selected) : null;
+  const selectedRoute = selected ? result(selected) : null;
+  const reference = scope ? referenceRoute(selected, ...scope.slice(0, 2)) : null;
+  if (selectedRoute?.[0] === 'routed' || reference) {
+    const [, , , route, end, facade, run, stop, , , , , flags] = selectedRoute;
+    const [facility, travelMode] = scope;
+    const origin = data.origins[facility][travelMode];
+    if (origin) stroke(origin,'#6a3bab',2,[4,4]);
+    const motorLine = reference ? reference.motor : route;
+    const runLine = reference ? reference.run : run;
+    stroke(motorLine,'#fff',6);
+    stroke(motorLine,'#6438a8',3.5);
+    if (runLine) { stroke(runLine,'#fff',6); stroke(runLine,'#c75a0a',3.5); }
+    for (const line of (reference ? reference.overlaps : selectedRoute[18] || [])) stroke(line,'#a7232c',4,[4,3]);
+    const stopPoint = reference ? reference.stop : stop;
+    if (stopPoint) dot(stopPoint,5,'#c75a0a');
+    if (end && facade) {
+      stroke([end, facade], data.combined ? (flags ? '#a7232c' : '#c75a0a') : '#6a3bab',2.5,[4,4]);
+      dot(end,3,data.combined && flags ? '#a7232c' : '#6438a8');
+    }
+  }
+  if (selected && data.nearestRoad) dot(data.nearestRoad[selected][2],4,'#154ca8');
+  if (reference) {
+    const [x,y] = position(reference.endpoint);
+    context.fillStyle = '#00655f'; context.fillRect(x - 5, y - 5, 10, 10);
+    context.strokeStyle = '#fff'; context.lineWidth = 1.5; context.strokeRect(x - 5, y - 5, 10, 10);
+  }
+  const activeStation = (reference || selectedRoute?.[1] != null) ? scope[0] : station.value;
+  for (const [key,,point] of data.stations) dot(point, key === activeStation ? 8 : 6,'#9c341f');
+  document.getElementById('scale').textContent = Math.round(80 / (fit * zoom)) + ' 米 / 80 像素';
+}
+function addBreakdown(item, route, includeConnection) {
+  const [, , , , , , , , motor, stop, run, gap, flags, emergencyMeters] = route;
+  const breakdown = document.createElement('small');
+  breakdown.textContent = `车行 ${Math.round(motor)} 秒 · 下车 ${stop} 秒 · 跑步 ${Math.round(run)} 秒`;
+  item.append(breakdown);
+  if (emergencyMeters > 0) {
+    const inferred = document.createElement('small');
+    inferred.textContent = `摩托车经过候选步行巷 ${emergencyMeters.toFixed(0)} 米`;
+    item.append(inferred);
+  }
+  if (route[16] > 0) {
+    const narrow = document.createElement('small');
+    narrow.textContent = `经窄段 ${route[16].toFixed(1)} 米 · 路线最小宽度代理 ${route[17].toFixed(2)} 米`;
+    item.append(narrow);
+  }
+  if (route[19] > 0) {
+    const overlap = document.createElement('small');
+    overlap.textContent = `按 OSM 保留的叠压疑点路段 ${route[19].toFixed(1)} 米`;
+    item.append(overlap);
+  }
+  if (includeConnection) {
+    const connection = document.createElement('small');
+    connection.textContent = `离路 ${gap.toFixed(1)} 米${flags ? ' · 几何冲突待核' : ''}`;
+    item.append(connection);
+  }
+}
+function showStationComparison(id) {
+  const [first, firstMode, second, secondMode, difference, tied] = data.stationComparison[id];
+  for (const [facility, travelMode] of [[first, firstMode], [second, secondMode]]) {
+    const route = data.results[facility][travelMode][id];
+    const [state, minutes] = route;
+    const item = document.createElement('div');
+    item.className = 'detail';
+    const title = document.createElement('strong');
+    title.textContent = stationNames.get(facility);
+    if (facility === first && minutes !== null && !tied) {
+      title.className = 'winning-station';
+      title.textContent += ' · 最快';
+    }
+    item.append(title);
+    if (state === 'needs_frontage_review') {
+      item.append(`到路网参考点 ${route[14].toFixed(2)} 分钟 · ${labels[travelMode]}`);
+      const reference = referenceRoute(id, facility, travelMode);
+      if (reference) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'reference-button';
+        button.setAttribute('aria-label', `显示 ${stationNames.get(facility)} 参考路线全程`);
+        button.textContent = routeScope(id)[0] === facility ? '查看这条路线全程' : '切换到这条路线';
+        button.onclick = () => {
+          referenceSelection = {id, scope:[facility, travelMode]};
+          fitReference(id, reference);
+          update();
+        };
+        item.append(button);
+      }
+    } else {
+      item.append(state === 'same_site' ? '0.00 分钟 · 站点同址'
+        : `${labels[travelMode]} · ${minutes.toFixed(2)} 分钟`);
+    }
+    if (facility === first && state === 'routed') addBreakdown(item, route, true);
+    details.append(item);
+  }
+  if (difference === null) return;
+  const gap = document.createElement('p');
+  gap.textContent = tied ? '两站用时相同'
+    : difference < 1 ? '两站相差不到 1 秒' : `两站相差 ${Math.round(difference)} 秒`;
+  details.append(gap);
+}
+function update() {
+  lookup.dataset.selected = selected || '';
+  station.disabled = mode === 'best';
+  station.value = mode === 'best' ? '' : chosenStation;
+  for (const button of modeButtons.children) button.setAttribute('aria-pressed', button.dataset.mode === mode);
+  details.replaceChildren();
+  if (selected) {
+    const heading = document.createElement('strong');
+    heading.textContent = '建筑 ' + selected;
+    details.append(heading);
+    if (data.nearestRoad) {
+      const [name, distance] = data.nearestRoad[selected];
+      const nearest = document.createElement('div');
+      nearest.className = 'detail';
+      nearest.textContent = `几何最近道路 · ${name} · ${distance.toFixed(1)} 米`;
+      details.append(nearest);
+      if (result(selected)[0] === 'needs_frontage_review') {
+        const pending = document.createElement('p');
+        pending.textContent = `建筑末段待核。路网参考点距建筑 ${result(selected)[15].toFixed(1)} 米。`;
+        details.append(pending);
+      }
+    }
+    if (mode === 'best') {
+      showStationComparison(selected);
+    } else for (const [key, label] of Object.entries(labels)) {
+      if (key === 'best') continue;
+      const route = data.results[chosenStation][key][selected];
+      const [state, minutes, meters] = route;
+      const item = document.createElement('div');
+      item.className = 'detail';
+      item.textContent = label + ' · ' + (state === 'routed' ? minutes.toFixed(data.combined ? 2 : 1) + ' 分钟 / ' + meters.toFixed(0) + ' 米' : statusLabels[state]);
+      if (state === 'needs_frontage_review') item.append(` · 到路网参考点 ${route[14].toFixed(2)} 分钟`);
+      if (data.combined && state === 'routed') addBreakdown(item, route, key === mode);
+      details.append(item);
+    }
+  } else {
+    const rows = data.buildings.map(([id]) => result(id));
+    const found = rows.filter(row => row[1] !== null).length;
+    details.textContent = data.nearestRoad
+      ? `${found} / ${rows.length} 栋有通过筛查的路线，${rows.length - found} 栋末段待核。点击建筑查看两站结果。`
+      : mode === 'best'
+      ? `已比较 ${found} 栋建筑的两站四种方案。点击建筑查看两站时间。`
+      : `有时间结果 ${found} / ${rows.length} 栋。点击建筑查看路径。`;
+  }
+  paint();
+}
+function resize() {
+  size = [map.clientWidth, map.clientHeight]; ratio = window.devicePixelRatio || 1;
+  map.width = size[0] * ratio; map.height = size[1] * ratio;
+  fit = Math.min(size[0] / data.bounds[0], size[1] / data.bounds[1]) * 0.95;
+  paint();
+}
+function changeZoom(factor) { zoom = Math.min(10,Math.max(0.65,zoom * factor)); paint(); }
+document.getElementById('zoomIn').onclick = () => changeZoom(1.35);
+document.getElementById('zoomOut').onclick = () => changeZoom(1 / 1.35);
+document.getElementById('reset').onclick = () => { zoom = 1; offset = [0,0]; paint(); };
+station.onchange = () => { chosenStation = station.value; update(); };
+lookup.oninput = () => lookup.setCustomValidity('');
+document.getElementById('lookup').onsubmit = event => {
+  event.preventDefault();
+  const value = lookup.value.trim().toUpperCase();
+  if (!buildingById.has(value)) {
+    lookup.setCustomValidity('请输入地图中的建筑编号'); lookup.reportValidity(); return;
+  }
+  selected = value; referenceSelection = null; update();
+};
+map.onwheel = event => { event.preventDefault(); changeZoom(event.deltaY < 0 ? 1.14 : 1 / 1.14); };
+map.onpointerdown = event => {
+  if (event.button !== 0) return;
+  drag = {x:event.clientX,y:event.clientY,moved:false,pointerId:event.pointerId};
+  map.setPointerCapture(event.pointerId);
+};
+map.onpointermove = event => {
+  if (drag?.pointerId !== event.pointerId) return;
+  const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+  if (drag.moved || Math.hypot(dx,dy) > 3) {
+    offset[0] += dx; offset[1] += dy;
+    Object.assign(drag, {x:event.clientX,y:event.clientY,moved:true}); paint();
+  }
+};
+map.onpointercancel = () => { drag = null; };
+map.onpointerup = event => {
+  if (drag?.pointerId !== event.pointerId) return;
+  const {moved} = drag;
+  drag = null;
+  if (moved) return;
+  const rect = map.getBoundingClientRect();
+  const hit = data.buildings.find(([, polygons]) => polygons.some(polygon => {
+    const shape = new Path2D();
+    for (const ring of polygon) {
+      ring.forEach((point,i) => { if (i === 0) shape.moveTo(...position(point)); else shape.lineTo(...position(point)); });
+      shape.closePath();
+    }
+    return context.isPointInPath(shape,(event.clientX - rect.left) * ratio,(event.clientY - rect.top) * ratio,'evenodd');
+  }));
+  selected = hit?.[0] || null; referenceSelection = null; lookup.value = selected || ''; update();
+};
+new ResizeObserver(resize).observe(map);
+const initialBuilding = new URLSearchParams(window.location.search).get('building');
+if (buildingById.has(initialBuilding)) { selected = initialBuilding; lookup.value = selected; }
+update();
+resize();
+if (selected && data.nearestRoad) {
+  const [facility, travelMode] = routeScope(selected);
+  const reference = referenceRoute(selected, facility, travelMode);
+  if (reference) fitReference(selected, reference);
+  else {
+    const ring = buildingById.get(selected)[0][0];
+    const center = ring.reduce(([x, y], point) => [x + point[0] / ring.length, y + point[1] / ring.length], [0, 0]);
+    zoom = 3.5;
+    const [x, y] = position(center);
+    offset = [size[0] / 2 - x, size[1] / 2 - y];
+    paint();
+  }
+}
+</script>
+</body>
+</html>

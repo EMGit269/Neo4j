@@ -1,0 +1,21 @@
+{
+  "python": "3.12.11",
+  "platform": "Darwin x86_64",
+  "packages": {
+    "geopandas": "1.2.0",
+    "ijson": "3.6.0",
+    "matplotlib": "3.11.2",
+    "neo4j": "6.4.1",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "osmnx": "2.2.0",
+    "pandas": "2.3.3",
+    "pyarrow": "24.0.0",
+    "pyproj": "3.8.0",
+    "pytest": "9.2.0",
+    "pyyaml": "6.0.4",
+    "ruff": "0.17.6",
+    "scipy": "1.18.1",
+    "shapely": "2.2.0"
+  }
+}

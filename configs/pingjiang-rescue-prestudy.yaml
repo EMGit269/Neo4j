@@ -1,0 +1,37 @@
+scenario_id: rescue_prestudy_20261201_v1
+study_area_id: suzhou_old_city
+bbox_wsen: [120.6244, 31.3107, 120.6340, 31.3184]
+selection:
+  anchor_block_id: suzhou:block:555538a89bfc448823276c7c
+  neighbor_buffer_m: 100
+context_buffer_m: 600
+background_check_m: 900
+envelopes_m: [1.0, 1.5, 2.0]
+safety_margin_m: 0.1
+edge_spacing_m: 5.0
+profile_spacing_m: 5.0
+profile_half_length_m: 20
+street_support_halfwidth_m: 4.0
+target_standoff_m: 1.2
+target_max_road_distance_m: 25.0
+facility_pad_radius_m: 2.0
+facility_candidates: 6
+action_candidates: 6
+action_max_length_m: 60
+action_grid_m: 0.5
+action_local_buffer_m: 3.0
+max_actions: 2
+resource_budgets:
+  - {length_m: 0, area_m2: 0}
+  - {length_m: 30, area_m2: 90}
+  - {length_m: 60, area_m2: 180}
+  - {length_m: 100, area_m2: 300}
+service_profiles:
+  F: {diameter_m: 1.0, meaning: uncalibrated_geometric_parameter_F}
+  M: {diameter_m: 1.5, meaning: uncalibrated_geometric_parameter_M}
+rectangle_trial: {length_m: 2.0, width_m: 0.7, translation_step_m: 0.1, rotation_step_deg: 3}
+notes:
+  - All device sizes, operation pads and lateral street masks are hypothetical, not standards.
+  - Buildings remain fixed. No unknown courtyard is used as a new corridor.
+  - Targets require obstacle-free street-supported stand-off connections; missing ones remain unreachable.
+  - No recorded facilities are assumed verified or used as an actual baseline.

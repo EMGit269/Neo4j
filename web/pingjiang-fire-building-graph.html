@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平江整栋建筑 · 外部火灾传播关系</title>
+<style>
+:root{color-scheme:light;--paper:#f4f5ef;--panel:#fffefa;--ink:#253730;--muted:#576963;--line:#d5ddd4;--accent:#215b53;--source:#a42546;--active:#da653c;--expired:#8ea795;--exposed:#efc982;--quiet:#dce3d9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}main{width:min(1460px,100%);margin:auto;padding:26px}header{padding-bottom:17px}h1{font-size:clamp(23px,4vw,30px);line-height:1.22;letter-spacing:-.025em;margin:0 0 8px}h2{font-size:18px;margin:0}h3{font-size:15px;margin:14px 0 5px}p{margin:6px 0}.hint{font-size:13px;color:var(--muted)}.toolbar,.timeline,.legend,.view-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}.toolbar,.timeline{margin:0 0 10px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.timeline output{min-width:5.4em}.timeline input{flex:1;min-width:105px}.toolbar label,.view-controls label{display:flex;align-items:center;gap:7px}.view-controls label{font-size:13px}button,select,input{font:inherit;color:inherit}button,select{background:#fffefa;border:1px solid #beccc2;border-radius:4px;padding:5px 9px}button{cursor:pointer}button[aria-pressed="true"],.primary{color:white;background:var(--accent);border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid #2c729e;outline-offset:2px}input[type=range]{accent-color:var(--accent)}.workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(305px,1fr);gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0;padding:14px}.view-controls{justify-content:space-between;margin-bottom:8px}.view-buttons{display:flex;gap:6px}.map-viewport{height:clamp(390px,61vh,680px);background:#f5f6ef;border-radius:4px;position:relative;overflow:hidden}.map-viewport svg{display:block;width:100%;height:100%}.graph-viewport{overflow:auto}.graph-viewport svg{width:auto;height:auto}.legend{font-size:12px;margin-top:10px;gap:8px 14px}.swatch{height:10px;width:10px;display:inline-block;margin-right:5px;border-radius:2px;background:var(--swatch)}.building{cursor:pointer;stroke:#859687;stroke-width:.55;vector-effect:non-scaling-stroke}.building:hover,.building:focus-visible{stroke:#22465d;stroke-width:2;outline:none}.building.selected{stroke:#254e77;stroke-width:2.5}.svg-edge{pointer-events:none;vector-effect:non-scaling-stroke}.graph-node{cursor:pointer}.graph-node:hover circle,.graph-node:focus-visible circle{stroke:#22465d;stroke-width:2;outline:none}#statistics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:9px 0 12px}#statistics div{min-width:0}#statistics strong{display:block;font-size:23px;line-height:1.25;font-weight:650;font-variant-numeric:tabular-nums}#statistics span{color:var(--muted);font-size:12px}.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.detail dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0}.detail dl div{display:flex;justify-content:space-between;gap:6px;font-size:13px}.detail dt{color:var(--muted)}.detail dd{margin:0;font-variant-numeric:tabular-nums}.original{overflow-wrap:anywhere;font-size:12px;color:var(--muted)}.table-scroll{max-height:245px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 5px;border-bottom:1px solid #e9ede6;text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:550;color:var(--muted);background:var(--panel);position:sticky;top:0}td button{padding:0;border:0;color:var(--accent);font-weight:600;text-decoration:underline;background:transparent}footer{padding-top:12px;font-size:13px;color:var(--muted)}#error{color:#92394a;font-weight:600}#data-source{margin-left:auto}a{color:var(--accent)}
+@media(max-width:925px){main{padding:17px}.workspace{grid-template-columns:1fr}.map-viewport{height:clamp(360px,57vh,580px)}#data-source{margin-left:0}}
+@media(max-width:460px){main{padding:10px}.panel{padding:9px}.toolbar,.timeline{padding:9px;gap:7px 12px}.toolbar label{font-size:13px}.map-viewport{height:330px}.view-controls{gap:7px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>平江整栋建筑的火灾传播关系</h1><p class="hint">点选地图上的建筑设置起火点。推进轮次后，点按右侧建筑编号可查看它从哪些建筑累计受热。</p></header>
+<div class="toolbar">
+  <label for="seed">起火建筑 <select id="seed"></select></label>
+  <label for="material">统一材料假设 <select id="material"><option value="masonry">全部砖混</option><option value="timber">全部木结构</option></select></label>
+  <label for="layout">布局 <select id="layout"><option value="baseline">来源几何</option><option value="setback">既有三栋退让假设</option></select></label>
+  <span class="hint" id="data-source" role="status">读取情景…</span>
+</div>
+<div class="timeline">
+  <button id="play" class="primary">播放</button><button id="prev" aria-label="上一轮">−</button>
+  <input id="round" type="range" min="0" max="24" value="0" aria-label="模拟轮次">
+  <button id="next" aria-label="下一轮">＋</button><output id="round-text">第 0 / 24 轮</output><button id="last">查看最终轮</button>
+</div>
+<p id="error" role="alert" hidden></p>
+<div class="workspace">
+  <section class="panel">
+    <div class="view-controls">
+      <div class="view-buttons"><button id="map-mode" aria-pressed="true">建筑平面</button><button id="graph-mode" aria-pressed="false">轮次关系图</button></div>
+      <label for="relations">关系线 <select id="relations"><option value="main">累计 · 每栋前两条</option><option value="all">累计 · 全部贡献</option><option value="current">只看本轮新增</option><option value="none">隐藏</option></select></label>
+      <label id="map-action-label" for="map-action">点选方式 <select id="map-action"><option value="seed">设为起火点</option><option value="inspect">查看受热来源</option></select></label>
+    </div>
+    <div class="map-viewport" id="viewport"><svg id="canvas" aria-label="166栋整栋建筑平面" role="group"></svg></div>
+    <div class="legend"><span><i class="swatch" style="--swatch:var(--source)"></i>指定起火点</span><span><i class="swatch" style="--swatch:var(--active)"></i>活跃模型源</span><span><i class="swatch" style="--swatch:var(--expired)"></i>已退出发射</span><span><i class="swatch" style="--swatch:var(--exposed)"></i>受热未达阈值</span></div>
+    <p id="relation-note" class="hint">箭头连接对目标达到阈值有贡献的建筑。右侧显示该建筑的全部贡献。</p>
+  </section>
+  <aside class="panel">
+    <h2>本轮场地概况</h2><div id="statistics"></div>
+    <label for="inspect">查看建筑 <select id="inspect"></select></label>
+    <div class="detail">
+      <h3 id="building-title">建筑详情</h3><p class="hint" id="building-status"></p>
+      <dl id="metrics"></dl><p class="original" id="original"></p>
+      <h3 id="contributor-title">累计受热来源</h3>
+      <div class="table-scroll"><table><thead><tr><th>来源建筑</th><th>贡献值</th><th>占比</th></tr></thead><tbody id="contributor-rows"></tbody></table></div>
+      <h3>已达阈值的建筑</h3>
+      <div class="table-scroll"><table><thead><tr><th>建筑</th><th>轮次</th><th>来源数</th></tr></thead><tbody id="event-rows"></tbody></table></div>
+    </div>
+  </aside>
+</div>
+<footer>整栋计算采用三维遮挡和外表面平均受热。凹凸度与紧凑度取自来源轮廓。材料比例和轮次为模型设定，结果用于比较外部辐射情景。 <a href="http://127.0.0.1:8775/index.html">12栋立面实验</a></footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const svgNS = 'http://www.w3.org/2000/svg';
+const controls = ['seed', 'material', 'layout', 'inspect', 'relations', 'map-action', 'round', 'prev', 'next', 'play', 'last', 'map-mode', 'graph-mode'];
+const colors = {seed:'#a42546', active:'#da653c', expired:'#8ea795', exposed:'#efc982', quiet:'#dce3d9'};
+let scene, buildings, run, events, incoming, timer, request;
+let round = 0, view = 'map', selected, source, loading = false;
+
+function svg(parent, tag, attributes) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [key, value] of Object.entries(attributes || {})) node.setAttribute(key, value);
+  parent.append(node);
+  return node;
+}
+
+function glyph(parent, content, attributes) {
+  const node = svg(parent, 'text', attributes);
+  node.textContent = content;
+  return node;
+}
+
+function svgPath(geometry) {
+  const {type, coordinates} = geometry;
+  const path = line => line.map(([x,y], i) => (i ? 'L' : 'M') + x + ',' + -y).join('');
+  if (type === 'Polygon') return coordinates.map(ring => path(ring) + 'Z').join('');
+  if (type === 'MultiPolygon') return coordinates.flat().map(ring => path(ring) + 'Z').join('');
+  if (type === 'LineString') return path(coordinates);
+  if (type === 'MultiLineString') return coordinates.map(path).join('');
+  return '';
+}
+
+function makeInteractive(node, label, action, keyboard = true) {
+  node.setAttribute('role', 'button');
+  node.setAttribute('aria-label', label);
+  if (keyboard) node.setAttribute('tabindex', '0');
+  node.onclick = action;
+  node.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } };
+}
+
+function pick(id) {
+  selected = id;
+  get('inspect').value = id;
+  render();
+}
+
+function seedAt(id) {
+  if (get('seed').value === id && run?.seed === id && !loading) { pick(id); return; }
+  get('seed').value = id;
+  loadRun();
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  get('play').textContent = '播放';
+}
+
+async function loadRun() {
+  stop();
+  if (request) request.abort();
+  const current = new AbortController();
+  request = current;
+  loading = true;
+  get('error').hidden = true;
+  get('data-source').textContent = '读取情景…';
+  const query = new URLSearchParams(Object.fromEntries(['layout','material','seed'].map(key => [key,get(key).value])));
+  try {
+    const response = await fetch('/api/run?' + query, {signal: current.signal});
+    if (!response.ok) throw Error(response.status);
+    const body = await response.json();
+    if (request !== current) return;
+    ({run, source} = body);
+    events = new Map(run.events.map(event => [event[0], event]));
+    incoming = new Map([...buildings.keys()].map(id => [id, []]));
+    for (const [from, to, weight] of scene.potential[run.layout]) incoming.get(to).push([from, weight]);
+    round = 0;
+    selected = run.seed;
+    get('inspect').value = selected;
+    get('data-source').textContent = source === 'neo4j' ? '实时查询 Neo4j' : '读取已校验的本地场景快照';
+  } catch (error) {
+    if (request !== current) return;
+    get('error').textContent = '场景读取失败，请重新选择起火建筑或刷新页面。';
+    get('error').hidden = false;
+    if (run) for (const key of ['seed','material','layout']) get(key).value = run[key];
+    get('data-source').textContent = run ? '保留上一次查询结果' : '场景暂不可用';
+  } finally {
+    if (request === current) { loading = false; render(); }
+  }
+}
+
+function exposureAt(id) {
+  if (id === run.seed) return [];
+  const event = events.get(id);
+  if (event && event[1] <= round) return [...event[3]].sort((a,b) => b[1]-a[1]);
+  const rows = [];
+  for (const [from, weight] of incoming.get(id)) {
+    const sourceRound = events.get(from)?.[1];
+    if (sourceRound === undefined || sourceRound >= round) continue;
+    const span = Math.min(round - sourceRound, scene.source_lifetime);
+    const strength = from === run.seed ? scene.initial_source : run.secondary_emitting_fraction;
+    rows.push([from, span * strength * weight]);
+  }
+  const total = rows.reduce((sum, row) => sum + row[1], 0);
+  return rows.map(([from, value]) => [from,value,value / total]).sort((a,b) => b[1]-a[1]);
+}
+
+function frameState() {
+  const state = new Map();
+  const counts = {activated:0, active:0, exposed:0};
+  for (const id of buildings.keys()) {
+    const activation = events.get(id)?.[1] ?? Infinity;
+    const dose = exposureAt(id);
+    const total = dose.reduce((sum, row) => sum + row[1], 0);
+    let kind = 'quiet';
+    if (activation <= round) {
+      counts.activated++;
+      const active = round - activation < scene.source_lifetime;
+      if (active) counts.active++;
+      kind = id === run.seed ? 'seed' : active ? 'active' : 'expired';
+    } else if (total > scene.display_min) {
+      counts.exposed++;
+      kind = 'exposed';
+    }
+    state.set(id,{kind,dose,total,activation});
+  }
+  return {state,counts};
+}
+
+function visibleEdges() {
+  const mode = get('relations').value;
+  if (mode === 'none') return [];
+  const rows = [];
+  for (const [target, at, , contributors] of run.events) {
+    if (at > round || (mode === 'current' && at !== round)) continue;
+    let significant = [...contributors].sort((a,b) => b[1]-a[1]);
+    if (mode === 'main' && target !== selected) significant = significant.slice(0,2);
+    for (const [from, , share] of significant) rows.push([from,target,share,at]);
+  }
+  return rows;
+}
+
+function setupArrow(canvas) {
+  const defs = svg(canvas,'defs');
+  const marker = svg(defs,'marker',{id:'tip',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'});
+  svg(marker,'path',{d:'M0 0L8 4L0 8Z',fill:'context-stroke'});
+}
+
+function drawLinks(parent, edges, positions) {
+  for (const [from,to,share,at] of edges) {
+    const a = positions.get(from), b = positions.get(to);
+    if (!a || !b) continue;
+    const dx = b[0]-a[0], dy = b[1]-a[1], length = Math.hypot(dx,dy);
+    if (!length) continue;
+    const close = Math.min(view === 'graph' ? 8 : 2,length / 4);
+    const focus = from === selected || to === selected;
+    const recent = at === round;
+    svg(parent,'line',{x1:a[0]+dx*close/length,y1:a[1]+dy*close/length,
+      x2:b[0]-dx*close/length,y2:b[1]-dy*close/length,stroke:focus?'#27548a':'#aa492e',
+      'stroke-width':focus?1.1+share:recent?1.25:.75,opacity:focus?.94:recent?.70:.24,
+      'marker-end':'url(#tip)',class:'svg-edge'});
+  }
+}
+
+function drawMap(canvas,state,edges) {
+  get('viewport').classList.remove('graph-viewport');
+  canvas.removeAttribute('width'); canvas.removeAttribute('height');
+  const [x,y,endX,endY] = scene.bounds;
+  canvas.setAttribute('viewBox',[x,-endY,endX-x,endY-y].join(' '));
+  canvas.setAttribute('aria-label','166栋整栋建筑平面');
+  const context = svg(canvas,'g',{'aria-hidden':'true','pointer-events':'none'});
+  for (const water of scene.water) svg(context,'path',{d:svgPath(water),fill:'#c4dfe3','fill-rule':'evenodd'});
+  for (const b of scene.context) svg(context,'path',{d:svgPath(b.geometry),fill:'#e3e7de','fill-rule':'evenodd'});
+  for (const road of scene.roads) svg(context,'path',{d:svgPath(road.geometry),fill:'none',stroke:'#b9c6b9','stroke-width':.7,'vector-effect':'non-scaling-stroke'});
+  const positions = new Map();
+  for (const [id,b] of buildings) {
+    const polygon = run.layout === 'baseline' ? b.geometry : b.setback_geometry;
+    const [cx,cy] = b.positions[run.layout];
+    positions.set(id,[cx,-cy]);
+    const path = svg(canvas,'path',{d:svgPath(polygon),fill:colors[state.get(id).kind],
+      'fill-rule':'evenodd',class:'building'+(id===selected?' selected':''),'data-building':id});
+    makeInteractive(path,id,() => get('map-action').value === 'seed' ? seedAt(id) : pick(id),id===selected);
+    svg(path,'title').textContent = id;
+  }
+  drawLinks(svg(canvas,'g',{'aria-hidden':'true'}),edges,positions);
+  for (const id of new Set([run.seed,selected])) {
+    const [x,y] = positions.get(id);
+    glyph(canvas,id,{x,y:y-5,'font-size':8,'text-anchor':'middle','paint-order':'stroke',stroke:'#fffefa','stroke-width':2,fill:'#26392d','pointer-events':'none'});
+  }
+}
+
+function drawRoundGraph(canvas,state,edges) {
+  get('viewport').classList.add('graph-viewport');
+  canvas.setAttribute('aria-label','按轮次排列的建筑传播关系图');
+  const grouped = Map.groupBy(run.events, event => event[1]);
+  const lanes = Math.max(...[...grouped.values()].map(group => group.length));
+  const width = 98 * (scene.rounds + 1), height = Math.max(250,55+27*lanes);
+  canvas.setAttribute('width',width); canvas.setAttribute('height',height);
+  canvas.setAttribute('viewBox',[0,0,width,height].join(' '));
+  const positions = new Map();
+  for (let t=0; t<=scene.rounds; t++) {
+    const x = 48 + t*98;
+    if (t === round) svg(canvas,'rect',{x:x-44,y:0,width:88,height,fill:'#e8efea'});
+    glyph(canvas,t===0?'起火点':'第 '+t+' 轮',{x,y:24,'text-anchor':'middle','font-size':12,fill:'#4d6258'});
+    for (const [index, event] of (grouped.get(t) || []).entries()) {
+      if (t <= round) positions.set(event[0],[x,48+27*index]);
+    }
+  }
+  drawLinks(svg(canvas,'g',{'aria-hidden':'true'}),edges,positions);
+  for (const [id,[x,y]] of positions) {
+    const group = svg(canvas,'g',{class:'graph-node',transform:'translate('+x+','+y+')','data-building':id});
+    svg(group,'rect',{x:-37,y:-11,width:74,height:22,rx:5,fill:'#f9f9f3',stroke:id===selected?'#254e77':'#cbd9ce','stroke-width':id===selected?2:1});
+    svg(group,'circle',{cx:-24,cy:0,r:4,fill:colors[state.get(id).kind]});
+    glyph(group,id,{x:-12,y:4,'font-size':12,fill:'#253730'});
+    makeInteractive(group,id,() => pick(id));
+  }
+}
+
+function makeRow(container, values) {
+  const row = container.insertRow();
+  for (const value of values) {
+    const cell = row.insertCell();
+    if (value instanceof HTMLElement) cell.append(value);
+    else cell.textContent = value;
+  }
+  return row;
+}
+
+function pickButton(id) {
+  const button = document.createElement('button');
+  button.textContent = id;
+  button.onclick = () => pick(id);
+  return button;
+}
+
+function renderDetails(state, counts) {
+  const b = buildings.get(selected), record = state.get(selected);
+  const labels = {seed:'指定起火点',active:'活跃模型源',expired:'已退出发射',exposed:'受热未达阈值',quiet:'本轮累计暴露未达显示值'};
+  get('building-title').textContent = selected + ' · ' + labels[record.kind];
+  get('building-status').textContent = (record.activation <= round ? '第 '+record.activation+' 轮激活。' : '') + '累计暴露 '+record.total.toFixed(4)+' / 阈值 '+run.threshold.toFixed(2);
+  get('original').textContent = '原建筑 ID '+b.source_id;
+  const metrics = get('metrics'); metrics.replaceChildren();
+  const facts = [['面积',b.footprint_area_m2.toFixed(1)+' ㎡'],['模型高度',b.height_m+' m'],['凹凸度',b.concavity.toFixed(3)],['等周紧凑度',b.compactness.toFixed(3)],['院落宽深比','未知']];
+  for (const [label,value] of facts) {
+    const line = document.createElement('div');
+    const key = document.createElement('dt'), val = document.createElement('dd');
+    key.textContent = label; val.textContent = value;
+    line.append(key,val); metrics.append(line);
+  }
+  const statistics = get('statistics'); statistics.replaceChildren();
+  for (const [label,value] of [['累计激活',counts.activated+' / '+scene.buildings.length],['活跃源',counts.active],['仅受热',counts.exposed]]) {
+    const box = document.createElement('div'), heading = document.createElement('strong'), sub = document.createElement('span');
+    heading.textContent = value; sub.textContent = label; box.append(heading,sub); statistics.append(box);
+  }
+  const table = get('contributor-rows'); table.replaceChildren();
+  for (const [id,value,share] of record.dose) makeRow(table,[pickButton(id),value.toFixed(5),(share*100).toFixed(1)+'%']);
+  if (!record.dose.length) makeRow(table,[selected===run.seed?'指定起火点':'本轮暂无入射贡献','—','—']);
+  const history = get('event-rows'); history.replaceChildren();
+  for (const [id,t, ,sources] of run.events) {
+    if (t > round) break;
+    makeRow(history,[pickButton(id),t,sources.length]);
+  }
+}
+
+function render() {
+  if (!run || loading) return;
+  const {state,counts} = frameState();
+  const canvas = get('canvas'); canvas.replaceChildren(); setupArrow(canvas);
+  if (view === 'map') drawMap(canvas,state,visibleEdges());
+  else drawRoundGraph(canvas,state,visibleEdges());
+  get('map-action-label').hidden = view !== 'map';
+  get('map-action-label').style.display = view === 'map' ? '' : 'none';
+  get('map-mode').setAttribute('aria-pressed',view === 'map');
+  get('graph-mode').setAttribute('aria-pressed',view === 'graph');
+  get('round').value = round; get('round-text').textContent = '第 '+round+' / '+scene.rounds+' 轮';
+  get('prev').disabled = round===0; get('next').disabled = round===scene.rounds;
+  renderDetails(state,counts);
+}
+
+async function init() {
+  controls.forEach(id => { get(id).disabled = true; });
+  const response = await fetch('/scene.json');
+  if (!response.ok) throw Error(response.status);
+  scene = await response.json();
+  buildings = new Map(scene.buildings.map(b => [b.target_id,b]));
+  for (const id of buildings.keys()) for (const select of ['seed','inspect']) get(select).append(new Option(id,id));
+  get('seed').value = scene.default_seed; get('round').max = scene.rounds;
+  for (const id of ['seed','layout','material']) get(id).onchange = loadRun;
+  get('inspect').onchange = e => pick(e.target.value);
+  get('relations').onchange = render;
+  get('round').oninput = e => { stop(); round = Number(e.target.value); render(); };
+  get('prev').onclick = () => { stop(); round = Math.max(0,round-1); render(); };
+  get('next').onclick = () => { stop(); round = Math.min(scene.rounds,round+1); render(); };
+  get('last').onclick = () => { stop(); round = scene.rounds; render(); };
+  get('play').onclick = () => {
+    if (timer) { stop(); return; }
+    if (round === scene.rounds) round = 0;
+    get('play').textContent = '暂停'; render();
+    timer = setInterval(() => { round++; render(); if (round === scene.rounds) stop(); },500);
+  };
+  get('map-mode').onclick = () => { view = 'map'; render(); };
+  get('graph-mode').onclick = () => { view = 'graph'; render(); };
+  controls.forEach(id => { get(id).disabled = false; });
+  await loadRun();
+}
+init().catch(() => { get('error').textContent = '场地数据暂不可用，请刷新页面。'; get('error').hidden = false; });
+</script>
+</body>
+</html>

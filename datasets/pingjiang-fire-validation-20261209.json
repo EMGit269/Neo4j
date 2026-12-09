@@ -1,0 +1,101 @@
+{
+  "archive_files_verified": 389,
+  "buildings": 1406,
+  "directed_edges": 22869,
+  "rescue_status": {
+    "routed": 1045,
+    "needs_frontage_review": 360,
+    "same_site": 1
+  },
+  "http_checks": [
+    "/",
+    "/graph.html",
+    "/simulation.html",
+    "/routes.html",
+    "/workspace-layout.css",
+    "/workspace-layout.js",
+    "/routes.csv",
+    "/fastest-two-stations.csv",
+    "/api/topology?layout=baseline",
+    "/api/facilities"
+  ],
+  "all_http_statuses": 200,
+  "javascript_syntax_checks": [
+    "graph-3",
+    "simulation-2",
+    "routes-2",
+    "workspace-layout.js"
+  ],
+  "offline_run_queries": [
+    {
+      "seed": "T147",
+      "material": "masonry",
+      "events": 20
+    },
+    {
+      "seed": "X0829",
+      "material": "masonry",
+      "events": 2
+    },
+    {
+      "seed": "T001",
+      "material": "masonry",
+      "events": 3
+    },
+    {
+      "seed": "X1240",
+      "material": "masonry",
+      "events": 17
+    },
+    {
+      "seed": "T147",
+      "material": "timber",
+      "events": 139
+    },
+    {
+      "seed": "X0829",
+      "material": "timber",
+      "events": 4
+    },
+    {
+      "seed": "T001",
+      "material": "timber",
+      "events": 40
+    },
+    {
+      "seed": "X1240",
+      "material": "timber",
+      "events": 23
+    }
+  ],
+  "validated_on": "2026-12-09",
+  "pytest": {
+    "passed": 101,
+    "skipped": 1,
+    "failed": 0,
+    "skip_reason": "Live Neo4j integration requires separately configured database"
+  },
+  "ruff": {
+    "check": "passed",
+    "format_check": "passed"
+  },
+  "himoto_recomputed": {
+    "building-exposure.csv": {
+      "rows": 1405,
+      "max_absolute_difference": 0.0
+    },
+    "wall-radiation.csv.gz": {
+      "rows": 18914,
+      "max_absolute_difference": 0.0
+    },
+    "quadrature-check.csv": {
+      "rows": 10,
+      "max_absolute_difference": 0.0
+    }
+  },
+  "himoto_analytical_checks": "passed",
+  "facility_subset_regenerated": true,
+  "route_station_comparison_and_page_regenerated": true,
+  "database_verification": "Historical dated records included. Offline snapshots used in release validation.",
+  "redaction": "Project-relative paths in derived text. Five fire-facility OSM records and way nodes retained, editor metadata removed. Raw source fingerprints retained in manifests."
+}

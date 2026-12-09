@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平江火灾蔓延 · 指数衰减</title>
+<style>
+:root{color-scheme:light;--bg:#edf1ec;--paper:#fbfcf8;--ink:#203531;--muted:#526961;--line:#d1ddd4;--teal:#126f68;--quiet:#dbe4d9;--source:#87284f}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1340px;margin:auto;padding:20px 24px}h1{font-size:clamp(23px,3vw,34px);line-height:1.16;margin:0 0 6px}h2{font-size:16px;margin:0}p{margin:4px 0}.hint,small{color:var(--muted);font-size:13px}.toolbar,.timeline,.legend{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}.toolbar,.timeline,.card{background:var(--paper);border:1px solid var(--line);border-radius:8px}.toolbar,.timeline{padding:9px 13px;margin:10px 0}label{display:flex;align-items:center;gap:6px;max-width:100%}select,button,input{font:inherit;color:inherit}select,button{padding:4px 9px;border:1px solid #b1c6b8;border-radius:4px;background:white;max-width:100%}button,summary{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #246f8e;outline-offset:2px}button.primary{background:var(--teal);color:white;border-color:var(--teal)}input[type=range]{accent-color:var(--teal);flex:1;min-width:100px}output{min-width:7em;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}.card{padding:12px 14px;min-width:0}.caption{display:flex;gap:10px;justify-content:space-between;align-items:baseline}.count{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}.map{width:100%;height:clamp(340px,58vh,610px);display:block;background:#f3f6ef;margin-top:8px;border-radius:4px}.building{cursor:pointer;stroke:#718779;stroke-width:.7;vector-effect:non-scaling-stroke}.building:hover,.selected{stroke:#243b7d;stroke-width:2}.legend{font-size:12px;margin:8px 0 0;gap:6px 12px}.swatch{display:inline-block;width:11px;height:9px;margin-right:5px;border:1px solid #8886;border-radius:2px}.gradient{background:linear-gradient(90deg,#f8e6d7,#bd382c)}#curve{width:100%;height:145px;display:block}.detail-row{margin-top:5px;font-variant-numeric:tabular-nums}.side{display:grid;gap:12px;align-content:start}.scroll{max-height:210px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #e6ece5;padding:4px 5px}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:var(--paper);color:var(--muted)}td button{border:0;padding:0;background:none;color:var(--teal);text-decoration:underline}details{margin:10px 0}details label{margin-top:5px}footer{margin-top:12px;color:var(--muted);font-size:12px}a{color:var(--teal)}#backend{margin-left:auto}
+[hidden]{display:none!important}
+.facility-pin{cursor:pointer}.facility-pin rect{fill:#892c37;stroke:#fff;stroke-width:1.75;vector-effect:non-scaling-stroke}.facility-pin:hover rect,.facility-pin:focus-visible rect{fill:#b23d49}.facility-pin text{fill:#fff;font-size:15px;font-weight:650;pointer-events:none}
+@media(max-width:750px){main{padding:10px}.grid{grid-template-columns:1fr}.map{height:350px}.card{padding:9px}#backend{margin-left:0}}@media(max-width:400px){.toolbar,.timeline{gap:6px 10px}.toolbar label{font-size:13px}.map{height:300px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="page-title">平江街区火灾蔓延</h1><p class="hint"><span id="building-count"></span> 栋均可选为单独起火点。播放可查看蔓延过程，选择建筑可追溯受热来源。</p><a id="graph-link" href="graph.html">打开纯图谱</a> <a id="facilities-link" hidden>查看古城消防 POI</a></header>
+<div class="toolbar">
+<label>起火建筑 <select id="seed"></select></label>
+<label>材料假设 <select id="material"><option value="timber">全部木结构</option><option value="masonry">全部砖混</option></select></label>
+<label>布局 <select id="layout"><option value="baseline">来源几何</option><option value="setback">既有三栋退让假设</option></select></label>
+<span id="backend" class="hint" role="status">读取图谱…</span>
+</div>
+<div class="timeline">
+<button id="play" class="primary">播放</button><input id="time" type="range" min="0" value="0" aria-label="距指定火源峰值（分钟）">
+<output id="time-label" for="time"></output><button id="end">看终点</button>
+<label>查看建筑 <select id="selected"></select></label>
+<span id="early-times" hidden>观察时点 <button type="button" data-minute="3">3 分</button> <button type="button" data-minute="5">5 分</button> <button type="button" data-minute="8">8 分</button></span>
+</div>
+<p class="hint">从指定火源达到峰值起计时。<span id="time-scale"></span>砖混情景沿用这一参考尺度。 <a href="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=935126#page=186">NIST 木棚试验图 135(a)</a></p>
+<div class="grid">
+<section class="card">
+  <div class="caption"><div><h2>建筑传播地图</h2><small id="link-description">连线指向选中建筑，最多显示六条。</small></div><div><span class="count" id="decay-count"></span><small> 栋已激活</small></div></div>
+  <svg id="map" class="map" aria-label="衰减传播建筑图"></svg>
+  <div class="legend"><span><i class="swatch" style="background:var(--source)"></i>指定起火点</span><span><i class="swatch gradient"></i>已激活 · 当前强度占自身峰值</span><span><i class="swatch" style="background:#ebc876"></i>受热未达阈值</span><span><i class="swatch" style="background:var(--quiet)"></i>未达显示值</span></div>
+  <div class="legend" id="study-key" hidden><span><i class="swatch" style="background:#126f68"></i>扩展区边界</span><span><i class="swatch" style="background:#526eaa"></i>原 166 栋样区</span></div>
+  <div class="legend"><label>地图点选方式 <select id="map-action"><option value="seed">设为起火点</option><option value="inspect">查看受热来源</option></select></label>
+  <label>传播连线 <select id="links"><option value="selected">选中建筑的来源</option><option value="all">全场主要关系</option></select></label></div>
+</section>
+<div class="side">
+  <section class="card"><h2 id="detail-title">建筑详情</h2><p id="facility-note" class="hint" hidden></p><p id="detail" class="detail-row"></p><p id="relation-note" class="hint"></p>
+    <div class="scroll"><table><thead><tr><th>受热来源</th><th>累计贡献</th><th>占比</th></tr></thead><tbody id="contributors"></tbody></table></div>
+  </section>
+  <section class="card"><h2>火源指数衰减</h2><p id="curve-label" class="hint"></p><svg id="curve" role="img" aria-label="单个火源的指数衰减曲线"></svg>
+    <details id="sensitivity"><summary>敏感性分析</summary><label>衰减时间常数 <select id="profile"><option value="decay">默认</option><option value="decay-fast">快衰减</option><option value="decay-slow">慢衰减</option></select></label><p class="hint">默认曲线与原模型对齐峰值和单源累计发射量。快、慢两档也会改变累计发射量。</p></details>
+  </section>
+</div>
+</div>
+<footer>激活数包含起火建筑。模拟采用无扑救情景。建筑达到受热阈值的时刻仍待平江实测验证。 <a href="decay-summary.csv">逐情景结果</a> · <a href="neo4j-verification.json">图谱核验</a></footer>
+</main>
+<script type="application/json" id="fire-source-data">__FIRE_SOURCE_DATA__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('fire-source-data').textContent);
+const get = id => document.getElementById(id);
+const minutesPerModelUnit = data.minutes_per_model_unit;
+const formatMinutes = value => (value * minutesPerModelUnit).toFixed(1);
+const horizonMinutes = data.horizon * minutesPerModelUnit;
+const svgNS = 'http://www.w3.org/2000/svg';
+const scene = data.scene;
+const indices = new Map(scene.buildings.map((item, index) => [item.target_id, index]));
+const buildingFacilities = new Map((data.fire_facilities ?? []).filter(row => row.building_id).map(row => [row.building_id, row]));
+const sourcesByTarget = {};
+for (const [layout, edges] of Object.entries(scene.potential)) {
+    const incoming = scene.buildings.map(() => []);
+    for (const [source, target, weight] of edges) incoming[indices.get(target)].push([indices.get(source), weight]);
+    sourcesByTarget[layout] = incoming;
+}
+let time = 0, timer, request, activation, savedContributors = null, online = false;
+let currentKey = '';
+const map = get('map');
+
+function element(parent, name, attributes={}) {
+    const node = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    parent.append(node);
+    return node;
+}
+
+function label(parent, text, attributes) {
+    element(parent, 'text', attributes).textContent = text;
+}
+
+function path(geometry) {
+    const {type, coordinates} = geometry;
+    const line = coords => coords.map(([x,y], i) => (i ? 'L' : 'M') + x + ',' + -y).join('');
+    if (type === 'Polygon') return coordinates.map(ring => line(ring) + 'Z').join('');
+    if (type === 'MultiPolygon') return coordinates.flat().map(ring => line(ring) + 'Z').join('');
+    if (type === 'LineString') return line(coordinates);
+    if (type === 'MultiLineString') return coordinates.map(line).join('');
+    return '';
+}
+
+function buildMap() {
+    const [x,y,right,top] = scene.bounds;
+    map.setAttribute('viewBox', [x,-top,right-x,top-y].join(' '));
+    const defs = element(map,'defs');
+    const marker = element(defs,'marker',{id:'head',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'});
+    element(marker,'path',{d:'M0 0L8 4L0 8Z',fill:'#245d88'});
+    const frame = element(map, 'g');
+    if (scene.full_display_frame) {
+        const clip = element(defs,'clipPath',{id:'display-frame'});
+        element(clip,'rect',{x,y:-top,width:right-x,height:top-y});
+        frame.setAttribute('clip-path','url(#display-frame)');
+    }
+    const base = element(frame, 'g', {'pointer-events':'none'});
+    for (const water of scene.water) element(base,'path',{class:'water',d:path(water),fill:'#bedbe2','fill-rule':'evenodd'});
+    for (const b of scene.context) element(base,'path',{d:path(b.geometry),fill:'#e5ebe2','fill-rule':'evenodd'});
+    for (const road of scene.roads) element(base,'path',{class:'street',d:path(road.geometry),fill:'none',stroke:'#b4c6bc','stroke-width':.85,'vector-effect':'non-scaling-stroke'});
+    const nodes = [];
+    for (const building of scene.buildings) {
+        const node = element(frame,'path',{class:'building', 'aria-label':building.target_id, 'fill-rule':'evenodd', role:'button', 'data-building':building.target_id});
+        element(node,'title').textContent=building.target_id;
+        node.onclick = () => {
+            if (get('map-action').value === 'inspect') chooseBuilding(building.target_id);
+            else {
+                get('seed').value = building.target_id;
+                get('selected').value = building.target_id;
+                changeRun();
+            }
+        };
+        nodes.push(node);
+    }
+    const boundaries = element(frame,'g',{'pointer-events':'none'});
+    for (const [outline, color, dash] of [[scene.study_boundary,'#126f68','5 3'], [scene.previous_boundary,'#526eaa','3 3']]) {
+        if (outline) element(boundaries,'path',{d:path(outline),fill:'none',stroke:color,'stroke-width':1.5,
+            'stroke-dasharray':dash,'vector-effect':'non-scaling-stroke'});
+    }
+    const marks = element(frame,'g',{'pointer-events':'none'});
+    for (const [id, facility] of buildingFacilities) {
+        const [px,py] = scene.buildings[indices.get(id)].positions.baseline;
+        const pin = element(frame,'g',{class:'facility-pin', role:'button', tabindex:0,
+            'aria-label':facility.name, transform:`translate(${px} ${-py})`});
+        element(pin,'rect',{x:-11,y:-11,width:22,height:22,rx:4});
+        label(pin,'消',{x:0,y:0,'text-anchor':'middle','dominant-baseline':'central'});
+        element(pin,'title').textContent = facility.name;
+        pin.onclick = () => chooseBuilding(id);
+        pin.onkeydown = event => {
+            if (event.key === 'Enter' || event.key === ' ') {event.preventDefault();chooseBuilding(id);}
+        };
+    }
+    return {nodes, marks};
+}
+
+function paintLayout() {
+    const layout = get('layout').value;
+    layer.nodes.forEach((node,i) => {
+        const b = scene.buildings[i];
+        node.setAttribute('d', path(layout === 'baseline' ? b.geometry : b.setback_geometry));
+    });
+}
+function sourceAt(age, profile) {
+    return age < 0 ? 0 : Math.exp(-age/profile.scale);
+}
+
+function collectDose(index, at, context, withSources = false) {
+    let dose = 0;
+    const rows = [];
+    for (const [from, coupling] of sourcesByTarget[context.layout][index]) {
+        if (activation[from] < 0 || activation[from] >= at) continue;
+        const strength = from === context.seed ? data.initial_strength : data.fractions[context.material];
+        const value = -coupling * strength * context.profile.scale * Math.expm1(-(at-activation[from])/context.profile.scale);
+        dose += value;
+        if (withSources && value > 0) rows.push([from, value]);
+    }
+    return withSources ? {dose, rows:rows.sort((a,b)=>b[1]-a[1])} : dose;
+}
+
+function updateMap(context, sources) {
+    let count = 0;
+    const showAll = get('links').value === 'all';
+    const arrows = sources.slice(0,6).map(([from]) => [from, context.selected, true]);
+    layer.nodes.forEach((node,index) => {
+        const at = activation[index];
+        const lit = at >= 0 && at <= time;
+        if (lit) count++;
+        if (showAll && lit && index !== context.selected && index !== context.seed) {
+            const chief = collectDose(index,at,context,true).rows[0];
+            if (chief) arrows.push([chief[0],index,false]);
+        }
+        let color = '#dbe4d9';
+        if (index === context.seed) color = '#87284f';
+        else if (lit) {
+            const ratio = Math.sqrt(sourceAt(time-at, context.profile));
+            const cold = [248,230,215], hot = [189,56,44];
+            color = 'rgb('+cold.map((channel,k)=>Math.round(channel+(hot[k]-channel)*ratio)).join(',')+')';
+        } else if (collectDose(index,time,context) > data.display_min) {
+            color = '#ebc876';
+        }
+        node.setAttribute('fill',color);
+        node.classList.toggle('selected',index === context.selected);
+    });
+    const marks = layer.marks;
+    marks.replaceChildren();
+    for (const [from,target,highlight] of arrows) {
+        const [x,y] = scene.buildings[from].positions[context.layout];
+        const [endX,endY] = scene.buildings[target].positions[context.layout];
+        const length = Math.hypot(endX-x,endY-y);
+        if (!length) continue;
+        const trim = Math.min(3/length, .25);
+        element(marks,'line',{x1:x,y1:-y,x2:endX+(x-endX)*trim,y2:-endY-(y-endY)*trim,
+          stroke:'#245d88','stroke-width':highlight?1.5:.9,opacity:highlight?.85:.48,'vector-effect':'non-scaling-stroke','marker-end':'url(#head)'});
+    }
+    for (const i of new Set([context.seed,context.selected])) {
+        const item = scene.buildings[i];
+        const [x,y] = item.positions[context.layout];
+        label(marks,item.target_id,{x,y:-y-5,'font-size':9,'text-anchor':'middle','paint-order':'stroke',stroke:'#fffefa','stroke-width':2,fill:'#243530'});
+    }
+    get('decay-count').textContent = count +' / '+scene.buildings.length;
+    get('link-description').textContent = showAll
+        ? '各激活栋显示最大贡献来源，选中栋可展开。'
+        : '连线指向选中建筑，最多显示六条。';
+}
+
+function updateCurve(profile) {
+    const svg=get('curve');
+    svg.replaceChildren();
+    svg.setAttribute('viewBox','0 0 525 175');
+    const x=t=>42+t/data.horizon*460, y=f=>130-f*110;
+    for (const level of [0,.5,1]) {
+        element(svg,'line',{x1:x(0),x2:x(data.horizon),y1:y(level),y2:y(level),stroke:'#d7e1d9','stroke-width':1});
+        label(svg,level,{x:34,y:y(level)+4,'text-anchor':'end',fill:'#526961','font-size':11});
+    }
+    for (let minutes=0;minutes<=horizonMinutes;minutes+=10) {
+        label(svg,minutes,{x:x(minutes/minutesPerModelUnit),y:150,'text-anchor':'middle',fill:'#526961','font-size':11});
+    }
+    const samples = Array.from({length:121},(_,i)=>data.horizon*i/120);
+    const line=samples.map((t,i)=>(i?'L':'M')+x(t)+','+y(sourceAt(t,profile))).join(' ');
+    element(svg,'path',{d:line,fill:'none',stroke:'#126f68','stroke-width':2.5});
+    element(svg,'circle',{cx:x(time),cy:y(sourceAt(time, profile)),r:4,fill:'#126f68'});
+    label(svg,'距火源峰值（分钟）',{x:500,y:168,'text-anchor':'end',fill:'#526961','font-size':11});
+}
+
+function showContributors(rows, dose) {
+    const table = get('contributors');
+    table.replaceChildren();
+    for (const [from, value] of rows) {
+        const target = scene.buildings[from].target_id;
+        const line = table.insertRow();
+        const button = document.createElement('button');
+        button.textContent = target;
+        button.onclick = () => chooseBuilding(target);
+        line.insertCell().append(button);
+        line.insertCell().textContent = value.toFixed(5);
+        line.insertCell().textContent = (100*value/dose).toFixed(1)+'%';
+    }
+    if (!rows.length) {
+        const message = table.insertRow().insertCell();
+        message.colSpan = 3;
+        message.textContent = '此时暂无入射贡献';
+    }
+}
+
+function render() {
+    const context = {
+        layout: get('layout').value, material: get('material').value,
+        seed: indices.get(get('seed').value), selected: indices.get(get('selected').value),
+        profile: data.profiles[get('profile').value],
+    };
+    const at = activation[context.selected];
+    get('graph-link').href = 'graph.html?' + parameters() + '&target=' + encodeURIComponent(get('selected').value);
+    const lit = at >= 0 && at <= time;
+    let summary = {dose:0, rows:[]};
+    if (context.selected !== context.seed) summary = collectDose(context.selected,lit ? at : time,context,true);
+    if (lit && savedContributors !== null) summary = savedContributors;
+    updateMap(context,summary.rows);
+    const strength = (context.selected === context.seed ? data.initial_strength : data.fractions[context.material]) * (lit ? sourceAt(time-at,context.profile) : 0);
+    get('curve-label').textContent = '半衰期约 '+formatMinutes(context.profile.half_life)+' 分钟';
+    get('detail-title').textContent = get('selected').value+' · 建筑详情';
+    const facility = buildingFacilities.get(get('selected').value);
+    get('facility-note').hidden = !facility;
+    get('facility-note').textContent = facility ? '消防站 · 用户补充' : '';
+    get('detail').textContent = lit
+        ? (context.selected === context.seed ? '指定起火点' : '第 '+formatMinutes(at)+' 分钟达到阈值')+' · 当前相对强度 '+strength.toFixed(3)
+        : '累计暴露 '+summary.dose.toFixed(4)+' / '+data.threshold.toFixed(2);
+    get('relation-note').textContent = lit && context.selected !== context.seed ? '以下为达到阈值时的累计贡献。' : '以下为当前时刻的累计贡献。';
+    showContributors(summary.rows,summary.dose);
+    get('time').value = (time * minutesPerModelUnit).toFixed(2);
+    get('time').setAttribute('aria-valuetext',formatMinutes(time)+' 分钟');
+    get('time-label').textContent = formatMinutes(time)+' / '+formatMinutes(data.horizon)+' 分钟';
+    updateCurve(context.profile);
+}
+
+function stop() {
+    clearInterval(timer); timer=null;
+    get('play').textContent='播放';
+}
+
+function parameters() {
+    return new URLSearchParams(Object.fromEntries(['layout','material','seed','profile'].map(key=>[key,get(key).value])));
+}
+
+async function changeRun() {
+    stop();
+    time = 0;
+    savedContributors = null;
+    if (request) request.abort();
+    request = new AbortController();
+    const controller = request;
+    const scenario = parameters();
+    const key = scenario.toString();
+    currentKey = key;
+    activation = data.runs[scenario.get('layout')][scenario.get('material')][scenario.get('seed')][scenario.get('profile')];
+    online = false;
+    get('backend').textContent = '查询 Neo4j…';
+    render();
+    try {
+        const response = await fetch('/api/run?'+key,{signal:controller.signal});
+        if (!response.ok) throw Error(response.status);
+        const body = await response.json();
+        if (request !== controller) return;
+        if (body.source !== 'neo4j') throw Error('snapshot');
+        const run = scene.buildings.map(()=>-1);
+        for (const item of body.events) run[indices.get(item.target)] = item.time;
+        activation = run;
+        online = true;
+        get('backend').textContent = '实时读取 Neo4j';
+        render();
+        fetchContributions();
+    } catch (error) {
+        if (request === controller) get('backend').textContent = '使用已核验的本地快照';
+    }
+}
+
+async function fetchContributions() {
+    if (!online) return;
+    const target = get('selected').value;
+    const key = currentKey;
+    const controller = request;
+    try {
+        const response = await fetch('/api/contributions?'+key+'&target='+encodeURIComponent(target), {signal:controller.signal});
+        if (!response.ok) return;
+        const {contributions} = await response.json();
+        if (controller !== request || target !== get('selected').value) return;
+        const rows = contributions.map(row=>[indices.get(row.source),row.dose]);
+        savedContributors = {rows,dose:rows.reduce((total,row)=>total+row[1],0)};
+        render();
+    } catch (error) {
+        // The same analytic integral is available in the local snapshot.
+    }
+}
+
+function chooseBuilding(id) {
+    get('selected').value = id;
+    savedContributors = null;
+    render();
+    fetchContributions();
+}
+get('building-count').textContent = scene.buildings.length.toLocaleString('zh-CN');
+if (data.area_label) {
+    document.title = data.area_label+' · 火灾蔓延';
+    get('page-title').textContent = data.area_label+'火灾蔓延';
+}
+if (data.fire_facilities_page) {
+    get('facilities-link').href = data.fire_facilities_page;
+    get('facilities-link').hidden = false;
+}
+if (scene.layout_labels) {
+    get('layout').replaceChildren(...Object.entries(scene.layout_labels).map(([key,label])=>new Option(label,key)));
+}
+get('study-key').hidden = !scene.study_boundary;
+const hasEarlyTimes = Boolean(scene.study_boundary || scene.full_display_frame);
+get('early-times').hidden = !hasEarlyTimes;
+for (const button of get('early-times').querySelectorAll('button')) {
+    button.onclick = () => {stop();time=Number(button.dataset.minute)/minutesPerModelUnit;render();};
+}
+for (const id of ['seed','selected']) {
+    for (const key of indices.keys()) get(id).append(new Option(key,key));
+    get(id).value=scene.default_seed;
+}
+const requested = new URLSearchParams(location.search);
+for (const key of ['layout', 'material', 'seed', 'profile']) {
+    const control = get(key);
+    const value = requested.get(key);
+    if ([...control.options].some(option => option.value === value)
+        && (key !== 'profile' || Object.hasOwn(data.profiles, value))) control.value = value;
+}
+const requestedBuilding = requested.get('target');
+get('selected').value = indices.has(requestedBuilding) ? requestedBuilding : get('seed').value;
+const layer = buildMap();
+paintLayout();
+get('seed').onchange=()=>{get('selected').value=get('seed').value;changeRun();};
+get('layout').onchange=()=>{paintLayout();changeRun();};
+get('material').onchange=changeRun;
+get('profile').onchange=changeRun;
+get('selected').onchange=()=>chooseBuilding(get('selected').value);
+get('links').onchange=render;
+get('time-scale').textContent = '每模型时间单位约合 '+minutesPerModelUnit+' 分钟。';
+for (const option of [...get('profile').options]) {
+    if (!(option.value in data.profiles)) {option.remove();continue;}
+    option.textContent += ' τ＝'+formatMinutes(data.profiles[option.value].scale)+' 分钟';
+}
+get('sensitivity').hidden = get('profile').options.length < 2;
+get('time').max = horizonMinutes.toFixed(2);
+get('time').step = hasEarlyTimes ? '0.01' : (0.05 * minutesPerModelUnit).toFixed(2);
+get('time').oninput = event => {
+    stop();
+    time = event.target.valueAsNumber / minutesPerModelUnit;
+    render();
+};
+get('end').onclick=()=>{stop();time=data.horizon;render();};
+get('play').onclick=()=>{
+    if(timer){stop();return;}
+    if(time>=data.horizon) time=0;
+    get('play').textContent='暂停';render();
+    timer=setInterval(()=>{time=Math.min(data.horizon,time+.25);render();if(time>=data.horizon)stop();},65);
+};
+changeRun();
+</script>
+</body>
+</html>

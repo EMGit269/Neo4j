@@ -1,0 +1,9 @@
+scenario_id: fire_combined_pingjiang_frame_20261207_v1
+base_config: pingjiang-fire-travel.yaml
+running:
+  width_m: 0.9
+  speed_by_width_kmh: [[0.9, 5.4], [1.5, 7.2]]
+  steps_speed_kmh: 3.6
+  frontage_approach_speed_kmh: 5.4
+stop_seconds: {car: 30, motorcycle: 15}
+stop_forbidden_highways: [motorway, motorway_link, trunk, trunk_link]

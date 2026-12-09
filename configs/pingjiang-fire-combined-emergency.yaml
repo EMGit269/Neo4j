@@ -1,0 +1,5 @@
+scenario_id: fire_combined_pingjiang_frame_20261207_v2
+extends: pingjiang-fire-combined.yaml
+emergency_pedestrian:
+  highways: [pedestrian, footway, path]
+  speed_cap_kmh: 8
