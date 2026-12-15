@@ -6,8 +6,8 @@
 
 ## 平江火灾与消防救援实验
 
-包含全窗口火灾图谱、蔓延演示、两站组合路径、论文方法复算和 Codex 接续说明。
-[启动与复现](docs/pingjiang-fire-release.md) · [GitHub Release](https://github.com/EMGit269/Neo4j/releases/tag/pingjiang-fire-20261209)
+包含全窗口火灾图谱、蔓延演示、两站组合路径、论文方法复算和 Codex 接续说明。2026-12-14 的火灾严重性与救援不便性筛选、报告和交互地图见[专题报告](docs/pingjiang-fire-rescue-screening.md)。
+[最新归档与恢复](docs/pingjiang-fire-release-20261215.md) · [最新 GitHub Release](https://github.com/EMGit269/Neo4j/releases/tag/pingjiang-fire-20261215) · [12 月 9 日基础 Release](https://github.com/EMGit269/Neo4j/releases/tag/pingjiang-fire-20261209)
 
 ## 当前数据与入口
 

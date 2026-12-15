@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平江片区 · 建筑间蔓延与救援到达</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#193e3a;font:14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{color:inherit;font:inherit;border:1px solid #cedad6;background:white;padding:6px 10px;border-radius:6px;cursor:pointer}
+input{cursor:text}button:hover,select:hover{background:#ecf3f1}button[aria-pressed=true],.active{background:#164e49;color:white;border-color:#164e49}
+header,.row,.bar,.value,.tabs,form,.actions{display:flex;align-items:center;gap:8px}header,.bar,.value{justify-content:space-between}
+header{padding:15px 24px;background:#133d39;color:white;gap:16px}h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:.04em;font-weight:600}h2{font-size:17px}h3{font-size:14px}header p{color:#b0d1ca;font-size:12px;letter-spacing:.09em}
+header form{color:#183b36}input{width:145px}header button{background:#d7ece6;border-color:transparent}
+main{display:grid;grid-template-columns:minmax(0,1fr) 392px;height:calc(100dvh - 80px);min-height:595px}
+.map{display:flex;flex-direction:column;min-width:0}.bar{flex-wrap:wrap;gap:6px;padding:10px 16px;background:white;border-bottom:1px solid #d3ded9}
+.tabs{gap:3px}.tabs button{font-size:13px}.layer{font-size:13px}label{cursor:pointer}input[type=checkbox]{accent-color:#144a45;width:auto;vertical-align:middle}
+#stage{position:relative;flex:1;min-height:350px;overflow:hidden;background:#e9eee9}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+aside{overflow:auto;scrollbar-width:thin;background:#fff;border-left:1px solid #d4deda}
+section{padding:15px 19px;border-bottom:1px solid #dbe3e0}
+section p,.note,small,summary{font-size:12px;color:#526d69}section p{margin-top:6px}
+strong,b{font-weight:650}.muted{color:#5a736f}
+#grid{display:grid;grid-template-columns:auto repeat(3,1fr);gap:5px;align-items:center;margin:10px 0;font-size:12px}#grid span{text-align:center}#grid button{font-size:17px;font-weight:600;padding:3px 2px;border:2px solid transparent;border-radius:5px}#grid button[aria-pressed=true]{border-color:#133d39;outline:1px solid white;outline-offset:-3px}#grid button:hover{filter:brightness(.94)}
+.value{margin-bottom:6px;flex-wrap:wrap}.tools{position:absolute;top:14px;right:14px;display:grid;gap:4px}.tools button{box-shadow:0 1px 4px #193e3a18;font-size:18px;padding:4px 9px}.tools button:last-child{font-size:12px;padding:7px}
+#float{position:absolute;top:14px;left:14px;max-width:calc(100% - 92px);pointer-events:none;background:#fffffff2;border-radius:5px;padding:8px 12px;box-shadow:0 1px 5px #193e3a18;font-weight:600}
+#tooltip{position:absolute;padding:6px 10px;background:#163e3af5;color:white;pointer-events:none;border-radius:5px;font-size:12px;max-width:260px}
+footer{font-size:12px;line-height:1.65;background:white;padding:9px 16px;border-top:1px solid #d4deda}
+#legend{display:flex;gap:6px 13px;flex-wrap:wrap}.key{white-space:nowrap}.key i{display:inline-block;border-radius:2px;margin-right:5px;width:11px;height:11px;vertical-align:-1px}.key i.line{height:0;width:18px;border-top:3px solid;vertical-align:3px}
+#id{font-size:22px;letter-spacing:.04em}#tag{font-size:13px;font-weight:600;padding:4px 9px;border-radius:5px}
+#measure{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#measure div{padding:7px 10px;background:#f3f6f4;border-radius:5px;font-size:12px}#measure b{font-size:21px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.chips button{font-size:12px;padding:3px 7px}
+.actions{flex-wrap:wrap;margin-top:8px}.actions button,.actions select{font-size:12px;padding:5px 8px}
+.actions select{flex:1;min-width:100px;max-width:100%}
+#journey b{font-size:18px}details{font-size:12px;overflow-wrap:anywhere}summary{cursor:pointer}
+a{color:#126361}dialog{color:inherit;max-width:min(650px,95vw);width:620px;border:0;border-radius:10px;padding:18px;box-shadow:0 10px 30px #143d3936}dialog::backdrop{background:#163c3977}
+#tableWrap{max-height:60vh;overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;font-size:13px}td,th{padding:7px;border-bottom:1px solid #dee7e4}td:first-child,th:first-child{text-align:left}th{position:sticky;top:0;background:#f5f7f6}td button{font-size:12px;padding:2px 6px}
+@media(max-width:950px){main{grid-template-columns:minmax(0,1fr) 340px}section{padding:12px}header{padding:12px 15px}h1{font-size:18px}.bar{padding:8px}main{height:calc(100dvh - 70px)}}
+@media(max-width:750px){main{display:flex;flex-direction:column;height:auto}header{flex-wrap:wrap;gap:8px}.map{height:auto}#stage{height:56dvh;flex:none}aside{overflow:visible}section{padding:14px 16px}header form{flex:1}#query{flex:1;min-width:100px}#grid button{padding:6px}#float{font-size:12px}footer{padding:8px 12px}}
+</style>
+</head>
+<body>
+<header>
+<div><p>苏州古城　/　平江片区　·　1,406 栋建筑　·　2026.12</p><h1>建筑间蔓延与救援到达</h1></div>
+<form id="search"><input id="query" placeholder="编号，如 T163" aria-label="建筑编号" list="ids" autocomplete="off"><datalist id="ids"></datalist><button>定位建筑</button></form>
+</header>
+<main>
+<div class="map">
+<div class="bar">
+<div class="tabs" id="time"><small>模型分钟</small><button data-time="3">3</button><button data-time="5">5</button><button data-time="8">8</button></div>
+<div class="row layer">
+<select id="layer" aria-label="地图图层"><option value="all">全区分类</option><option value="masonry">所选楼起火 · 全砖混</option><option value="timber">所选楼起火 · 全木结构</option></select>
+<label><input type="checkbox" id="route">最快路线</label>
+</div></div>
+<div id="stage"><canvas id="map" aria-label="可缩放的平江街区地图。可用搜索框选择建筑。"></canvas>
+<div class="tools"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="home">全区</button></div>
+<div id="float"></div><div id="tooltip" hidden></div></div>
+<footer><div id="legend"></div><div class="note" id="routeLegend"></div>
+<div class="note">点击建筑查看详情 · 滚轮缩放 · 拖动平移　｜　模型从火源峰值起算，行程从站外道路起算，两者不能直接相减。</div></footer>
+</div>
+<aside>
+<section>
+<div class="value"><h2>按两项指标筛选</h2><button id="reset">全部建筑</button></div>
+<div id="grid"></div>
+<div class="note" id="criteria"></div>
+<div class="actions"><button id="stable">两套路网 × 三个时窗</button><button id="list">查看名单</button></div>
+<div class="chips" id="six"></div>
+</section>
+<section>
+<div class="value"><b id="id"></b><span id="tag"></span></div>
+<div class="value"><h3 id="window"></h3><small>不含起火建筑</small></div>
+<div id="measure"></div>
+<p id="graph"></p><p id="contrast"></p>
+<div class="actions"><button id="spread">查看波及范围</button><button id="focus">定位所选楼</button></div>
+</section>
+<section><div class="value"><h3 id="journeyTitle">最快到达</h3><div id="journey"></div></div>
+<div id="legs"></div><p id="flags"></p>
+<div class="actions"><button id="showRoute">查看行程</button><button id="common">同下车点的候选</button></div>
+</section>
+<section>
+<details><summary>数据来源与使用限制</summary>
+<p>采用 2026 年 12 月 6 日的指数衰减图谱和 12 月 7 日的两站组合路径导出。独立指定每一栋为起火点，同场建筑统一假定为砖混或木结构。两种材料均达到本时窗第 80 百分位，才归为波及多。未同时达到也可能在单一材料下波及多。</p>
+<p>次生源增量为开启次生辐射后多达到阈值的楼数。被波及次数为其他各楼分别起火时，本楼达到阈值的情景数。两者均不代表起火概率。缺少实测材料、门窗、起火增长与扑救过程。</p>
+<p>两站各比较消防车或摩托车转跑步。路线按 OSM 叠压段连通假设估算，橙点为下车代理点。时间不含接警、出动、部署或灭火。真实出入口、道路净宽和通行许可待核。对照路网按建筑净距筛查，沿用同一到达慢分界。</p>
+<p id="source"></p>
+</details>
+</section>
+</aside></main>
+<dialog id="dialog"><div class="value"><h2 id="listTitle"></h2><button id="close">关闭</button></div><p class="note">按最快用时从长到短排列。待核建筑按砖混、木结构波及数排列，可点编号定位。</p>
+<div id="tableWrap"><table><thead><tr><th>编号</th><th>砖混</th><th>木结构</th><th>最快到达</th><th>入选时窗数</th></tr></thead><tbody id="table"></tbody></table></div></dialog>
+<script id="data" type="application/json">__SCREENING_DATA__</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id), B=D.buildings, byId=new Map(B.map(b=>[b.building_id,b]));
+const canvas=$('map'),ctx=canvas.getContext('2d'), [,,W,H]=D.bounds;
+const stable=B.filter(b=>b.both_networks_all_windows);
+const params=new URLSearchParams(location.search);
+let target=byId.get((params.get('building')||'').toUpperCase())||byId.get('T163');
+let t=5,group='all',stop=null,zoom=1,cx=W/2,cy=H/2,dpr=1,w=0,h=0,s=1,ox=0,oy=0,dirty=false;
+const category=b=>b['class_'+t], n=(b,m)=>b[m+'_n'+t];
+const timer=x=>x==null?'待核':Math.floor(Math.round(x)/60)+'分'+String(Math.round(x)%60).padStart(2,'0')+'秒';
+const mode=b=>b==='car_run'?'消防车＋跑步':'摩托车＋跑步';
+const station=b=>b==='building:X0829'?'X0829 站':'因果巷站';
+const matches=b=>group==='all'||(group==='stable'?b.both_networks_all_windows:group==='common'?category(b)===0&&b.stop_node_id===stop:category(b)===group);
+const title=()=>group==='all'?'全区建筑':group==='stable'?'两套路网、三个时窗均入选':group==='common'?'同下车点的双高候选':D.labels[group];
+const ink=k=>[0,2,4].includes(k)?'#fff':'#1b3835';
+function trace(p,coords,close=false){
+  if(!coords.length)return;
+  p.moveTo(...coords[0]);for(let i=1;i<coords.length;i++)p.lineTo(...coords[i]);if(close)p.closePath();
+}
+function geom(g,p=new Path2D()){
+  if(g.type==='Polygon')g.coordinates.forEach(c=>trace(p,c,true));
+  else if(g.type==='LineString')trace(p,g.coordinates);
+  else if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>poly.forEach(c=>trace(p,c,true)));
+  else if(g.type==='MultiLineString')g.coordinates.forEach(c=>trace(p,c));
+  else throw Error('Unknown shape '+g.type);
+  return p;
+}
+const water=D.water.map(g=>geom(g)),roads=new Path2D();
+D.roads.forEach(r=>geom(r.geometry,roads));B.forEach(b=>b.path=geom(b.geometry));
+const bg=new Path2D();bg.rect(0,0,W,H);
+function schedule(){if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;draw()})}
+function dot(point,r,fill,stroke){
+  ctx.beginPath();ctx.arc(...point,r/s,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=1.7/s;ctx.strokeStyle=stroke;ctx.stroke();
+}
+function line(points,color,width,dash=[]){
+  if(points.length<2)return;
+  const path=new Path2D();trace(path,points);ctx.strokeStyle=color;ctx.lineWidth=width/s;ctx.setLineDash(dash.map(x=>x/s));ctx.stroke(path);ctx.setLineDash([]);
+}
+function draw(){
+  const box=canvas.getBoundingClientRect();w=box.width;h=box.height;
+  dpr=Math.min(2,devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+  s=Math.min((w-20)/W,(h-20)/H)*zoom;ox=w/2-cx*s;oy=h/2+cy*s;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(ox,oy);ctx.scale(s,-s);
+  ctx.fillStyle='#fcfbf7';ctx.fill(bg);ctx.clip(bg);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.fillStyle='#b8dbe6';water.forEach(p=>ctx.fill(p,'evenodd'));
+  ctx.lineWidth=Math.max(.85,2.3*s)/s;ctx.strokeStyle='#d6cebb';ctx.stroke(roads);
+  const layer=$('layer').value, overview=layer==='all';
+  const affected=new Set(overview?[]:target.events[layer].filter(e=>e[1]<=t).map(e=>e[0]));
+  for(const b of B){
+    const color=overview?(matches(b)?D.colors[category(b)]:'#e5e9e6'):(affected.has(b.building_id)?'#e37831':'#d9e0dd');
+    ctx.fillStyle=color;ctx.fill(b.path,'evenodd');ctx.lineWidth=.46/s;ctx.strokeStyle='#fafbf9';ctx.stroke(b.path);
+  }
+  if(overview && group!=='all') for(const b of B)if(matches(b)){
+    ctx.strokeStyle='#24433d';ctx.lineWidth=1.1/s;ctx.stroke(b.path);
+  }
+  ctx.fillStyle=overview?D.colors[category(target)]:'#902335';ctx.fill(target.path,'evenodd');
+  ctx.strokeStyle='#102f2d';ctx.lineWidth=2.2/s;ctx.stroke(target.path);
+  const route=target.route;
+  if($('route').checked&&route){
+    for(const a of [route.drive,route.run,route.gap])line(a,'#ffffff',5);
+    line(route.drive,'#23478b',3);line(route.run,'#007767',3);line(route.gap,'#007767',2,[3,3]);
+    for(const a of route.overlap)line(a,'#b61f55',3,[4,4]);
+    dot(route.drive.at(-1),5,'#f59c32','#fff');dot(route.run.at(-1),4,'#164846','#fff');
+  }
+  ctx.restore();
+  const px=ox+s*target.point[0],py=oy-s*target.point[1];
+  if(px>0&&px<w&&py>0&&py<h){
+    ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#163e3a';ctx.stroke();
+    ctx.font='bold 12px system-ui';const x=Math.max(3,Math.min(w-60,px-28)),y=py>62?py-38:py+17;
+    ctx.fillStyle='#163e3a';ctx.fillRect(x,y,56,20);ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(target.building_id,x+28,y+14);
+  }
+  const dist=[1,2,5,10,20,50,100,200].filter(k=>k*s<100).at(-1)||1;
+  ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillStyle='#ffffffec';ctx.fillRect(12,h-43,dist*s+22,34);
+  ctx.fillStyle='#244943';ctx.fillText(dist+' m',22,h-25);ctx.fillRect(22,h-20,dist*s,2);
+  ctx.fillStyle='#163e3a';ctx.fillText('↑ N',w-40,h-19);
+}
+function key(name,color,line=false){
+  return '<span class="key"><i '+(line?'class="line" style="color:':'style="background:')+color+'"></i>'+name+'</span>';
+}
+function render(){
+  const a=target, k=category(a), c=D.cuts[t],overview=$('layer').value==='all',routed=a.seconds!=null;
+  const counts=D.labels.map((l,i)=>B.filter(b=>category(b)===i).length);
+  $('time').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.time===t));
+  $('grid').innerHTML='<span>蔓延 ＼ 到达</span><span>较慢</span><span>较快</span><span>接驳待核</span>'+
+    [[0,1,4],[2,3,5]].map((row,j)=>'<span>'+(j?'其余':'波及多')+'</span>'+row.map(i=>
+      '<button title="'+D.labels[i]+'" aria-label="'+D.labels[i]+' '+counts[i]+' 栋" data-k="'+i+'" aria-pressed="'+(overview&&group===i)+'" style="background:'+D.colors[i]+';color:'+ink(i)+'">'+counts[i]+'</button>').join('')).join('');
+  $('criteria').textContent='波及多指 '+t+' 个模型分钟内，砖混 ≥ '+c.masonry_cut+' 栋且木结构 ≥ '+c.timber_cut+' 栋。到达快慢以约 '+timer(c.travel_cut_seconds)+' 为界。分界均取各自第 80 百分位。点击数字可筛选。';
+  $('stable').textContent='三时窗、两路网均入选 · '+stable.length+' 栋';
+  $('stable').setAttribute('aria-pressed',overview&&group==='stable');
+  $('list').textContent='名单 · '+B.filter(matches).length;
+  $('six').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===a.building_id));
+  $('id').textContent=a.building_id;$('tag').textContent=D.labels[k];$('tag').style.cssText='color:'+ink(k)+';background:'+D.colors[k];
+  $('window').textContent='作为起火点 · '+t+' 个模型分钟内';
+  $('measure').innerHTML=['masonry','timber'].map((m,i)=>'<div>'+(i?'全木结构':'全砖混')+'<b>'+n(a,m)+' 栋</b>次生源增量 +'+a[m+'_extra'+t]+' 栋</div>').join('');
+  $('graph').textContent='图谱有 '+a.out_degree+' 条出边、'+a.in_degree+' 条入边。仅起火楼辐射时有 '+a['source_only_'+t]+' 栋达到阈值。换其他楼起火，本楼在砖混 / 木结构下分别被波及 '+a['masonry_received'+t]+' / '+a['timber_received'+t]+' 次。';
+  $('contrast').textContent=t===5&&a.p90_both_networks_5?'将两项分界提高至第 90 百分位后，5 分钟窗口下两套路网仍均入选。':
+    (n(a,'masonry')>=c.masonry_cut)!==(n(a,'timber')>=c.timber_cut)?'仅在全'+(n(a,'masonry')>=c.masonry_cut?'砖混':'木结构')+'情景达到波及数分界。':'';
+  $('journeyTitle').textContent=routed?'两站最快到达':'仅到道路参考点';
+  $('journey').innerHTML='<b>'+timer(routed?a.seconds:a.reference_road_seconds)+'</b>';
+  const same=a.status==='same_site';
+  $('legs').textContent=same?'X0829 消防站同址':station(a.facility_id)+' · '+mode(a.mode);
+  if(routed&&!same) $('legs').textContent+='，行驶 '+timer(a.motor_seconds)+'、下车 '+Math.round(a.stop_seconds)+' 秒、跑步 '+timer(a.run_seconds)+'（'+Math.round(a.run_m)+' 米，含末段）。';
+  const reasons=[];
+  if(!routed){
+    const f=a.reference_frontage_flags||'';
+    if(f.includes('other_building'))reasons.push('穿越其他建筑轮廓');
+    if(f.includes('water'))reasons.push('触及水面');
+    if(f.includes('grade'))reasons.push('存在高差疑点');
+    if(a.reference_gap_m>35)reasons.push('超出 35 米搜索距离');
+  }
+  $('flags').textContent=(routed?((a.run_overlap_assumed_m>0?'最快路线含 '+a.run_overlap_assumed_m.toFixed(1)+' 米叠压疑点路段。':'')+
+    '另一站 '+station(a.other_facility_id)+' '+timer(a.other_seconds)+'。'):
+    '到楼时间未知。参考点与建筑相距 '+a.reference_gap_m.toFixed(1)+' 米。'+(reasons.length?reasons.join('、')+'。':''))+
+    '对照路网到楼'+(a.v3_seconds==null?'待核。':'约 '+timer(a.v3_seconds)+'。')+
+    (a.footprint_requires_review?'建筑轮廓待核。':'')+(a.crosses_frame?'轮廓跨窗，邻接可能不全。':'');
+  $('source').textContent='当前建筑原始 ID　'+a.source_id+'。算法街块　'+(a.block_id||'无主分配')+'。';
+  $('route').disabled=same;
+  if(same)$('route').checked=false;
+  $('showRoute').disabled=same;$('showRoute').textContent=$('route').checked?'隐藏行程':routed?'查看行程':'查看到路行程';
+  const common=B.filter(b=>a.stop_node_id&&b.stop_node_id===a.stop_node_id&&category(b)===0);
+  $('common').hidden=!common.length;$('common').textContent='同下车点双高候选 · '+common.length;
+  $('float').textContent=overview?title()+'　'+B.filter(matches).length+' 栋':a.building_id+' 起火　'+t+' 个模型分钟内波及 '+n(a,$('layer').value)+' 栋';
+  $('legend').innerHTML=overview?D.labels.map((l,i)=>key(l,D.colors[i])).join(''):
+    key('指定起火点','#902335')+key('达到受热阈值','#e37831')+key('其余建筑','#d9e0dd');
+  $('routeLegend').innerHTML=$('route').checked?
+    key('行驶','#23478b',true)+'　'+key('下车点','#f59c32')+'　'+key('跑步','#007767',true)+'　'+key('叠压假设段','#b61f55',true)+'　'+(routed?'末段虚线为几何接驳':'仅画至道路参考点')+'，窗口外路线省略。':'';
+  $('spread').textContent=overview?'查看波及范围':'回到分类地图';
+  schedule();
+}
+function center(b,scale){cx=b.point[0];cy=b.point[1];zoom=scale;schedule()}
+function home(){cx=W/2;cy=H/2;zoom=1;schedule()}
+function select(b,locate=false){
+  if(!b)return;
+  target=b;if(!matches(b))group='all';
+  if(locate)center(b,Math.max(zoom,3.25));
+  $('tooltip').hidden=true;render();
+}
+function filter(g){
+  group=g;$('layer').value='all';$('route').checked=false;
+  if(!matches(target))target=B.find(matches)||target;
+  home();render();
+}
+function magnify(f,x=w/2,y=h/2){
+  const z=Math.max(1,Math.min(24,zoom*f));
+  cx+=(x-w/2)/s*(1-zoom/z);cy-=(y-h/2)/s*(1-zoom/z);
+  zoom=z;if(z===1)home();else schedule();
+}
+function at(x,y){
+  const p=(x-ox)/s,q=(oy-y)/s;
+  if(p<0||q<0||p>W||q>H)return null;
+  ctx.save();ctx.resetTransform();
+  const b=B.findLast(a=>ctx.isPointInPath(a.path,p,q,'evenodd'));ctx.restore();return b;
+}
+let drag=null;
+canvas.onpointerdown=e=>{drag=[e.offsetX,e.offsetY,cx,cy];canvas.setPointerCapture(e.pointerId);$('tooltip').hidden=true};
+canvas.onpointermove=e=>{
+  if(drag){
+    cx=Math.min(W,Math.max(0,drag[2]-(e.offsetX-drag[0])/s));cy=Math.min(H,Math.max(0,drag[3]+(e.offsetY-drag[1])/s));schedule();return;
+  }
+  const b=at(e.offsetX,e.offsetY), tip=$('tooltip');tip.hidden=!b;
+  if(!b)return;tip.textContent=b.building_id+' · 砖混 '+n(b,'masonry')+' / 木 '+n(b,'timber')+' · '+(b.seconds==null?'接驳待核':timer(b.seconds));
+  tip.style.left=Math.max(2,Math.min(w-tip.offsetWidth-5,e.offsetX+12))+'px';tip.style.top=Math.max(2,e.offsetY-39)+'px';
+};
+canvas.onpointerleave=()=>{$('tooltip').hidden=true};
+canvas.onpointercancel=()=>{drag=null};
+canvas.onpointerup=e=>{
+  if(drag&&Math.hypot(drag[0]-e.offsetX,drag[1]-e.offsetY)<4)select(at(e.offsetX,e.offsetY));drag=null;
+};
+canvas.addEventListener('wheel',e=>{e.preventDefault();$('tooltip').hidden=true;magnify(Math.exp(-Math.sign(e.deltaY)*.18),e.offsetX,e.offsetY)},{passive:false});
+$('plus').onclick=()=>magnify(1.5);$('minus').onclick=()=>magnify(1/1.5);$('home').onclick=home;
+$('focus').onclick=()=>center(target,4);
+$('layer').onchange=()=>{if($('layer').value!=='all')center(target,4);else home();render()};
+$('route').onchange=()=>{if($('route').checked)home();render()};
+$('showRoute').onclick=()=>{$('route').checked=!$('route').checked;$('route').onchange()};
+$('spread').onclick=()=>{$('layer').value=$('layer').value==='all'?'timber':'all';$('layer').onchange()};
+$('reset').onclick=()=>filter('all');$('stable').onclick=()=>filter('stable');
+$('common').onclick=()=>{stop=target.stop_node_id;filter('common')};
+$('grid').onclick=e=>{if(e.target.hasAttribute('data-k'))filter(+e.target.dataset.k)};
+$('time').onclick=e=>{
+  if(!e.target.dataset.time)return;
+  t=+e.target.dataset.time;
+  if(group==='common')group='all';
+  if(!matches(target)){target=B.find(matches)||target;home()}
+  render();
+};
+$('ids').innerHTML=B.map(b=>'<option value="'+b.building_id+'"></option>').join('');
+$('query').oninput=()=>$('query').setCustomValidity('');
+$('search').onsubmit=e=>{
+  e.preventDefault();const b=byId.get($('query').value.trim().toUpperCase());
+  if(b){select(b,true);$('query').value=''}else{$('query').setCustomValidity('该编号不在当前窗口内');$('query').reportValidity()}
+};
+$('six').innerHTML=stable.map(b=>'<button>'+b.building_id+'</button>').join('');
+$('six').onclick=e=>{if(e.target.tagName==='BUTTON')select(byId.get(e.target.textContent),true)};
+$('list').onclick=()=>{
+  const rows=B.filter(matches).sort((a,b)=>(b.seconds??-1)-(a.seconds??-1)||n(b,'masonry')-n(a,'masonry')||n(b,'timber')-n(a,'timber'));
+  $('listTitle').textContent=title()+' · '+rows.length+' 栋';
+  $('table').innerHTML=rows.map(b=>'<tr><td><button>'+b.building_id+'</button></td><td>'+n(b,'masonry')+'</td><td>'+n(b,'timber')+'</td><td>'+timer(b.seconds)+'</td><td>'+b.windows_selected+' / 3</td></tr>').join('');
+  $('dialog').showModal();$('tableWrap').scrollTop=0;
+};
+$('close').onclick=()=>$('dialog').close();
+$('table').onclick=e=>{if(e.target.tagName==='BUTTON'){$('dialog').close();select(byId.get(e.target.textContent),true)}};
+new ResizeObserver(schedule).observe($('stage'));render();
+</script>
+</body>
+</html>

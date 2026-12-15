@@ -1,0 +1,54 @@
+{
+  "release": "pingjiang-fire-20261215",
+  "study_area": "suzhou_old_city",
+  "assets": [
+    {
+      "part": "code-context",
+      "name": "Pingjiang-01-code-context-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-01-code-context-20261215.zip",
+      "sha256": "8e29b63801183b3c44bd8dacdb3cebd0c6fd1f9b4a77a19a05e3ea0787719672",
+      "bytes": 6157448,
+      "file_count": 205
+    },
+    {
+      "part": "fire-models",
+      "name": "Pingjiang-02-fire-models-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-02-fire-models-20261215.zip",
+      "sha256": "7cb90f78c6f52f7442b133929d499e85c41352c52e824a51b45d4480a3d7aeb8",
+      "bytes": 74985217,
+      "file_count": 279
+    },
+    {
+      "part": "fire-rescue-screening",
+      "name": "Pingjiang-03-fire-rescue-screening-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-03-fire-rescue-screening-20261215.zip",
+      "sha256": "6c34c26d6e72008e81f761b28d09f4d3e90956966a2d12bc89b79b5511dec75f",
+      "bytes": 31439342,
+      "file_count": 93
+    },
+    {
+      "part": "prestudy-dynamic-renewal",
+      "name": "Pingjiang-04-prestudy-dynamic-renewal-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-04-prestudy-dynamic-renewal-20261215.zip",
+      "sha256": "c4eb5a2764809929020db54673cedb028b99cbdfdb7a3db3a1b5ee6b152255d2",
+      "bytes": 47698391,
+      "file_count": 209
+    },
+    {
+      "part": "city-data-geometry-roads",
+      "name": "Pingjiang-05-city-data-geometry-roads-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-05-city-data-geometry-roads-20261215.zip",
+      "sha256": "37cb67c4fcf5ff2b98de887281da88e864d8bab9bb69f0eee8366a51c26cb60a",
+      "bytes": 75643832,
+      "file_count": 65
+    },
+    {
+      "part": "publications-and-figures",
+      "name": "Pingjiang-06-publications-and-figures-20261215.zip",
+      "url": "https://github.com/EMGit269/Neo4j/releases/download/pingjiang-fire-20261215/Pingjiang-06-publications-and-figures-20261215.zip",
+      "sha256": "29173ff935a0dc7a793f2d55edc01c8156bfc848d13c71c1a244519e4e204133",
+      "bytes": 15604988,
+      "file_count": 21
+    }
+  ]
+}
